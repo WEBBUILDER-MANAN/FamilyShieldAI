@@ -46,6 +46,20 @@ Without Supabase credentials the app runs in **Demo mode**, announced by a banne
 
 The Gemini key exists **only** as an Edge Function secret. The app never sees it.
 
+## Web version on Netlify
+
+`netlify.toml` holds the build (`npm run build` → `dist`, Node 24), the single-page-app route fallback and security
+headers (CSP limited to this site and `*.supabase.co`, no framing, camera/microphone blocked).
+
+1. Netlify → **Add new project → Import an existing project → GitHub** → choose this repository. Build settings are read
+   from `netlify.toml`.
+2. **Environment variables**: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the same public values as `.env`).
+   Never add `GEMINI_API_KEY` or any service-role key to Netlify.
+3. Deploy, then in Supabase **Auth → URL Configuration** set *Site URL* to the Netlify address and add
+   `https://YOUR-SITE.netlify.app/**` to *Redirect URLs* (email confirmation and password reset links).
+
+The web version has every feature except push notifications, which are Android-only.
+
 ## Push notifications (alerts while the app is closed)
 
 Alerts reach phones through Firebase Cloud Messaging:
