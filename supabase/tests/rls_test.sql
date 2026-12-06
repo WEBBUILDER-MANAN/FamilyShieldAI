@@ -10,7 +10,7 @@ begin
   execute 'set local role authenticated';
 end $$;
 create table pg_temp.results(name text, ok bool, detail text);
-grant all on pg_temp.results to authenticated;
+grant all on pg_temp.results to authenticated, anon;
 
 -- helper macros as DO blocks; each returns pass/fail rows
 do $$
@@ -48,10 +48,22 @@ begin
   insert into pg_temp.results values ('cannot upload into another user''s media folder', failed, null);
   begin perform create_circuit_breaker_request(A, 1000, 'x', 'y'); failed:=false; exception when others then failed:=true; end;
   insert into pg_temp.results values ('non-member cannot target owner as approver', failed, null);
+  begin execute 'truncate public.alerts'; failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('cannot TRUNCATE (would bypass RLS)', failed, null);
+  reset role;
+  perform set_config('request.jwt.claims', '', true); execute 'set local role anon';
+  begin perform count(*) from profiles; failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('anonymous visitor cannot read profiles', failed, null);
   reset role;
 
   -- A cannot read code hash column
   perform pg_temp.act(A::text,'anita@x.in');
+  update profiles set phone='+91 98765 43210' where id=A;
+  insert into trusted_contacts(owner_id,name,phone) values (A,'Rahul','+91 99999 00000');
+  insert into scan_history(user_id,scan_type,risk_level,risk_score,result) values (A,'message','low',5,'{}');
+  update alerts set read_at=now() where user_id=A;
+  update user_preferences set large_text=true where user_id=A;
+  insert into pg_temp.results values ('owner can do normal app writes', true, null);
   begin perform code_hash from family_invitations; failed:=false; exception when others then failed:=true; end;
   insert into pg_temp.results values ('owner cannot read invitation code_hash', failed, null);
   begin update profiles set id=C where id=A; failed:=false; exception when others then failed:=true; end;
