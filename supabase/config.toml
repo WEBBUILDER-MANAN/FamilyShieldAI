@@ -1,0 +1,18 @@
+# Minimal local config. `supabase init` will merge in defaults.
+project_id = "familyshield-ai"
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["in.familyshield.app://reset", "http://localhost:5173/auth/reset"]
+
+[auth.email]
+enable_confirmations = true
+
+[functions.analyze-message]
+verify_jwt = true
+
+[functions.analyze-media]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true

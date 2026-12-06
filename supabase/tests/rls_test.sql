@@ -1,0 +1,103 @@
+\set ON_ERROR_STOP 1
+insert into auth.users values
+ ('aaaaaaaa-0000-4000-8000-000000000001','anita@x.in','{"full_name":"Anita Sharma"}'),
+ ('bbbbbbbb-0000-4000-8000-000000000002','priya@x.in','{"full_name":"Priya Sharma"}'),
+ ('cccccccc-0000-4000-8000-000000000003','mallory@x.in','{"full_name":"Mallory"}');
+
+create or replace function pg_temp.act(u text, email text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub',u,'email',email,'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+end $$;
+create table pg_temp.results(name text, ok bool, detail text);
+grant all on pg_temp.results to authenticated;
+
+-- helper macros as DO blocks; each returns pass/fail rows
+do $$
+declare A uuid:='aaaaaaaa-0000-4000-8000-000000000001'; B uuid:='bbbbbbbb-0000-4000-8000-000000000002'; C uuid:='cccccccc-0000-4000-8000-000000000003';
+  g uuid; code text; n int; req uuid; failed bool;
+  procedure_ok bool;
+begin
+  -- profiles bootstrap trigger
+  insert into pg_temp.results select 'trigger created profiles+prefs', (select count(*) from profiles)=3 and (select count(*) from user_preferences)=3, null;
+
+  -- A creates family and invites priya
+  perform pg_temp.act(A::text,'anita@x.in');
+  g := create_family_group('Sharma Family');
+  select i.code into code from create_family_invitation(g,'Priya@X.in','Daughter','guardian',true) i;
+  reset role;
+
+  -- C: direct insert into family_members
+  perform pg_temp.act(C::text,'mallory@x.in');
+  begin insert into family_members(group_id,user_id) values (g,C); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('attacker cannot self-insert membership', failed, null);
+  -- C: correct code but wrong email
+  begin perform accept_family_invitation(code); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('correct code + wrong email rejected', failed, null);
+  -- C: cannot read group/members/profiles/invites
+  select count(*) into n from family_members; insert into pg_temp.results values ('attacker sees no members', n=0, n::text);
+  select count(*) into n from family_groups; insert into pg_temp.results values ('attacker sees no groups', n=0, n::text);
+  select count(*) into n from profiles where id<>C; insert into pg_temp.results values ('attacker sees no other profiles', n=0, n::text);
+  select count(*) into n from family_invitations; insert into pg_temp.results values ('attacker sees no invitations', n=0, n::text);
+  -- C: cannot insert alert for A, or a scan for A
+  begin insert into alerts(user_id,kind,title) values (A,'system','x'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('cannot create alert for another user', failed, null);
+  begin insert into scan_history(user_id,scan_type,risk_level,risk_score,result) values (A,'message','low',1,'{}'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('cannot write another user''s scan', failed, null);
+  begin insert into storage.objects(bucket_id,name) values ('scan-media', A::text||'/x.mp3'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('cannot upload into another user''s media folder', failed, null);
+  begin perform create_circuit_breaker_request(A, 1000, 'x', 'y'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('non-member cannot target owner as approver', failed, null);
+  reset role;
+
+  -- A cannot read code hash column
+  perform pg_temp.act(A::text,'anita@x.in');
+  begin perform code_hash from family_invitations; failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('owner cannot read invitation code_hash', failed, null);
+  begin update profiles set id=C where id=A; failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('cannot rewrite profile id', failed, null);
+  reset role;
+
+  -- B: wrong code fails, right code (lowercase w/ dash) succeeds
+  perform pg_temp.act(B::text,'priya@x.in');
+  begin perform accept_family_invitation('ZZZZZZZZ'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('wrong code rejected', failed, null);
+  perform accept_family_invitation(lower(substr(code,1,4)||'-'||substr(code,5)));
+  select count(*) into n from family_members; insert into pg_temp.results values ('invitee joins and sees 2 members', n=2, n::text);
+  select count(*) into n from profiles; insert into pg_temp.results values ('invitee sees family profiles', n=2, n::text);
+  begin perform accept_family_invitation(code); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('code cannot be reused', failed, null);
+  reset role;
+
+  -- A: circuit breaker to B
+  perform pg_temp.act(A::text,'anita@x.in');
+  select count(*) into n from alerts where kind='family_alert'; insert into pg_temp.results values ('owner alerted that member joined', n=1, n::text);
+  req := create_circuit_breaker_request(B, 185000, 'Officer Sharma', 'Aadhaar case', array['secrecy']);
+  begin perform decide_circuit_breaker_request(req,'approved'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('requester cannot approve own request', failed, null);
+  begin update circuit_breaker_requests set status='approved' where id=req; get diagnostics n=row_count; failed := n=0; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('cannot bypass RPC with direct update', failed, null);
+  reset role;
+
+  perform pg_temp.act(C::text,'mallory@x.in');
+  select count(*) into n from circuit_breaker_requests; insert into pg_temp.results values ('outsider cannot see request', n=0, n::text);
+  begin perform decide_circuit_breaker_request(req,'approved'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('outsider cannot decide', failed, null);
+  reset role;
+
+  perform pg_temp.act(B::text,'priya@x.in');
+  select count(*) into n from alerts where kind='circuit_breaker' and related_id=req; insert into pg_temp.results values ('approver received alert', n=1, n::text);
+  perform decide_circuit_breaker_request(req,'rejected','Do not pay');
+  begin perform decide_circuit_breaker_request(req,'approved'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('decision is final', failed, null);
+  select count(*) into n from approval_history where request_id=req; insert into pg_temp.results values ('history recorded (created+rejected)', n=2, n::text);
+  n := notify_family('emergency','high','Help','Call me');
+  insert into pg_temp.results values ('emergency alert reaches 1 member', n=1, n::text);
+  reset role;
+
+  perform pg_temp.act(A::text,'anita@x.in');
+  select count(*) into n from alerts where kind='emergency'; insert into pg_temp.results values ('owner received emergency', n=1, n::text);
+  select count(*) into n from alerts where kind='circuit_breaker' and title like 'Request declined%'; insert into pg_temp.results values ('requester told of rejection', n=1, n::text);
+  reset role;
+end $$;
+select case when ok then 'PASS' else 'FAIL' end as r, name, detail from pg_temp.results;
