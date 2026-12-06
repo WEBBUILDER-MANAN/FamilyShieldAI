@@ -1,6 +1,6 @@
 import { InvalidModelOutput, normalizeResult, type AnalysisResult, type ScanKind } from "./normalize.ts";
 
-export const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+export const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash";
 
 const indicatorSchema = {
   type: "OBJECT",
@@ -76,7 +76,7 @@ accordingly and prefer "uncertain" when signals are weak.`,
 };
 
 export class GeminiError extends Error {
-  constructor(message: string, public status = 502) {
+  constructor(message: string, public status = 502, public detail = "") {
     super(message);
   }
 }
@@ -106,11 +106,21 @@ export async function analyzeWithGemini(kind: ScanKind, parts: Part[]): Promise<
   );
 
   if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    console.error("Gemini error", res.status, detail.slice(0, 500));
-    if (res.status === 429) throw new GeminiError("The AI service is busy. Please try again in a minute.", 429);
-    if (res.status === 400) throw new GeminiError("The AI service could not process this input or file format.", 422);
-    throw new GeminiError("The AI service is temporarily unavailable.");
+    const raw = await res.text().catch(() => "");
+    let reason = "";
+    try {
+      reason = String(JSON.parse(raw)?.error?.message ?? "");
+    } catch { /* not JSON */ }
+    // Never echo the key; Gemini messages don't include it, but strip anything key-shaped regardless.
+    reason = reason.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]").slice(0, 200);
+    console.error("Gemini error", res.status, reason || raw.slice(0, 300));
+    const detail = `Gemini HTTP ${res.status}${reason ? `: ${reason}` : ""}`;
+    if (res.status === 429) throw new GeminiError("The AI service is busy. Please try again in a minute.", 429, detail);
+    if (res.status === 400 && /api key/i.test(reason)) throw new GeminiError("The AI service is misconfigured (invalid API key).", 503, detail);
+    if (res.status === 400) throw new GeminiError("The AI service could not process this input or file format.", 422, detail);
+    if (res.status === 401 || res.status === 403) throw new GeminiError("The AI service is misconfigured (API key rejected).", 503, detail);
+    if (res.status === 404) throw new GeminiError(`The AI model "${GEMINI_MODEL}" is not available. Set GEMINI_MODEL to a current model.`, 503, detail);
+    throw new GeminiError("The AI service is temporarily unavailable.", 502, detail);
   }
 
   const data = await res.json();

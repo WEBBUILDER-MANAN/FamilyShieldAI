@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     return json({ scan: row ?? null, result, saved: !error, mediaRetained: retain });
   } catch (e) {
     await cleanup();
-    if (e instanceof GeminiError) return errorResponse(e.message, e.status, "ai_error");
+    if (e instanceof GeminiError) return json({ error: { code: "ai_error", message: e.message, detail: e.detail } }, e.status);
     console.error(e);
     return errorResponse("Something went wrong while analysing.", 500, "internal");
   }

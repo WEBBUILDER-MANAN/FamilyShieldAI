@@ -39,7 +39,7 @@ Without Supabase credentials the app runs in **Demo mode**, announced by a banne
    npx supabase login
    npx supabase link --project-ref YOUR_REF
    npx supabase db push
-   npx supabase secrets set GEMINI_API_KEY=your-key   # optional: GEMINI_MODEL=gemini-2.5-flash
+   npx supabase secrets set GEMINI_API_KEY=your-key   # optional: GEMINI_MODEL=gemini-3.5-flash
    npx supabase functions deploy analyze-message analyze-media delete-account
    ```
 4. `cp .env.example .env` and fill `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the anon key is public by design; RLS protects data).

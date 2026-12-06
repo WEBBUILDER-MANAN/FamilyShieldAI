@@ -92,7 +92,7 @@ See `supabase/migrations/20261206000001_init.sql`. Tables: `profiles`, `user_pre
 **Invitation security**: the owner calls `create_family_invitation(email, …)`; the server generates a random 8-character code, stores only its SHA-256 hash, and returns the plaintext once. To join, `accept_family_invitation(code)` requires (a) a matching unexpired, unused hash **and** (b) the caller's verified auth email equal to the invited email. Knowing someone's email or user ID grants nothing.
 
 ## 5. Gemini integration
-* Functions call `models/{GEMINI_MODEL}:generateContent` (default `gemini-2.5-flash`) with `responseMimeType: application/json` and a `responseSchema`; temperature 0.2.
+* Functions call `models/{GEMINI_MODEL}:generateContent` (default `gemini-3.5-flash`) with `responseMimeType: application/json` and a `responseSchema`; temperature 0.2.
 * System instructions encode the AI rules: explain every warning with quoted evidence, emotional tone alone is not evidence, never assert a voice is cloned or video is a deepfake without observable evidence, use `uncertain` when evidence is insufficient.
 * Server-side `normalizeResult()` validates the JSON, clamps scores, reconciles level vs. score, caps `high` when confidence is low and there are no indicators, and always appends standard limitations. If Gemini fails or returns invalid JSON, the function returns an error — **no fallback result is invented**.
 * Audio/video: ≤ 20 MB, mime allowlist (`audio/mpeg, mp4, aac, wav, ogg, webm, flac`, `video/mp4, webm, quicktime, 3gpp`) checked on device, by Storage bucket config, and again in the function. Sent inline (base64).
