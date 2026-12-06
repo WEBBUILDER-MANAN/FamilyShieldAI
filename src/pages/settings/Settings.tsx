@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell, Database, FileClock, HandCoins, Info, KeyRound, LogOut, Pencil, Share2, ShieldAlert, ShieldCheck,
-  Text, Trash2, Users, Video, UserX, History,
+  Text, Trash2, Users, Video, UserX, History, BellRing,
 } from "lucide-react";
 import { backend } from "../../services";
 import { useAuth } from "../../hooks/useAuth";
@@ -20,6 +20,16 @@ import { Sheet } from "../../components/ui/Sheet";
 import { Toggle } from "../../components/ui/Toggle";
 import { InlineNotice } from "../../components/ui/States";
 import { passwordProblem } from "../auth/AuthLayout";
+import { disablePush, enablePush, usePush, type PushState } from "../../lib/push";
+
+function pushNote(p: PushState): string {
+  if (p.unavailable === "web") return "Available in the FamilyShield Android app.";
+  if (p.unavailable === "demo") return "Not available in demo mode.";
+  if (p.unavailable === "not_configured") return "This build of the app was made without notification support.";
+  if (p.error) return p.error;
+  if (p.permission === "denied") return "Blocked in Android settings. Open Settings → Apps → FamilyShield AI → Notifications to allow them.";
+  return p.enabled ? "On for this phone. Content is hidden on the lock screen." : "Family emergencies and approvals reach you even when FamilyShield is closed.";
+}
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -142,6 +152,7 @@ export default function Settings() {
       setSaving(null);
     }
   };
+  const push = usePush();
   const t = (key: keyof Preferences) => ({ checked: Boolean(prefs?.[key]), disabled: !prefs || saving === key, onChange: (v: boolean) => void setPref(key, v as never) });
 
   return (
@@ -167,11 +178,14 @@ export default function Settings() {
 
       <Group title="Notifications">
         <ListGroup className="px-4">
+          <Toggle icon={<BellRing className="size-5" />} label="Notifications when app is closed" description={pushNote(push)}
+            checked={push.enabled} disabled={Boolean(push.unavailable) || push.busy}
+            onChange={(v) => void (v ? enablePush() : disablePush())} />
           <Toggle icon={<ShieldAlert className="size-5" />} label="Scam warnings" description="Log high-risk scan results in Alert Centre." {...t("notify_scam_alerts")} />
           <Toggle icon={<Bell className="size-5" />} label="Family alerts" description="Updates when family members share warnings. Emergency alerts always come through." {...t("notify_family_alerts")} />
           <Toggle icon={<HandCoins className="size-5" />} label="Approval decisions" description="When your Circuit Breaker requests are approved or rejected. Requests needing your approval always come through." {...t("notify_circuit_breaker")} />
         </ListGroup>
-        <p className="mt-2 px-1 text-label text-on-surface-variant">Alerts arrive in-app in real time while FamilyShield is open.</p>
+        <p className="mt-2 px-1 text-label text-on-surface-variant">The switches below choose which alerts you get, both in the app and as notifications.</p>
       </Group>
 
       <Group title="Privacy & data">

@@ -17,6 +17,7 @@ import { Skeleton, ErrorState } from "../../components/ui/States";
 import { RiskBadge } from "../../components/Risk";
 import { AlertIcon } from "../alerts/alertMeta";
 import { cn } from "../../lib/cn";
+import { PushPrompt } from "../../components/PushPrompt";
 
 const ACTIONS = [
   { to: "/scamguard", label: "Scan Message", sub: "ScamGuard AI", Icon: MessageSquareWarning, tone: "bg-primary-soft text-primary" },
@@ -141,6 +142,8 @@ export default function Dashboard() {
           <ChevronRight className="size-5" />
         </Link>
       )}
+
+      <PushPrompt />
 
       <SectionHeader title="Quick actions" />
       <div className="grid grid-cols-2 gap-3">

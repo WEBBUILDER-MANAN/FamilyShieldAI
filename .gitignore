@@ -10,3 +10,4 @@ android/local.properties
 android/app/src/main/assets/public
 supabase/.temp
 *.apk
+android/app/google-services.json

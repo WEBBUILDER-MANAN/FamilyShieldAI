@@ -5,7 +5,7 @@ import type {
   InvitationCode, Preferences, Profile, ScanRecord, SessionUser, TrustedContact,
 } from "../types";
 import { validateMediaFile } from "../lib/files";
-import { BackendError, type Backend } from "./backend";
+import { BackendError, PUSH_TOKEN_KEY, type Backend } from "./backend";
 
 const PREF_COLS = "notify_scam_alerts,notify_family_alerts,notify_circuit_breaker,share_high_risk_with_family,store_scan_excerpts,retain_media,large_text,media_consent_at";
 const INVITE_COLS = "id,invitee_email,relationship,role,can_approve_requests,status,expires_at,created_at";
@@ -86,6 +86,12 @@ export function createSupabaseBackend(sb: SupabaseClient): Backend {
         if (error) fail(error);
       },
       async signOut() {
+        // Stop pushes for this account on this phone before the session ends.
+        const token = localStorage.getItem(PUSH_TOKEN_KEY);
+        if (token) {
+          await sb.rpc("unregister_push_device", { p_token: token }).then(() => undefined, () => undefined);
+          localStorage.removeItem(PUSH_TOKEN_KEY);
+        }
         await sb.auth.signOut();
         cachedUser = null;
       },
@@ -248,6 +254,17 @@ export function createSupabaseBackend(sb: SupabaseClient): Backend {
       async remove(id) {
         const { error } = await sb.from("trusted_contacts").delete().eq("id", id);
         if (error) fail(error);
+      },
+    },
+
+    push: {
+      async register(token) {
+        const { error } = await sb.rpc("register_push_device", { p_token: token, p_platform: "android" });
+        if (error) fail(error, "Could not turn on notifications.");
+      },
+      async unregister(token) {
+        const { error } = await sb.rpc("unregister_push_device", { p_token: token });
+        if (error) fail(error, "Could not turn off notifications.");
       },
     },
 

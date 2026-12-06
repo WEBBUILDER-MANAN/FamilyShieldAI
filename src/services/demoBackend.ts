@@ -280,6 +280,12 @@ export function createDemoBackend(): Backend {
       },
     },
 
+    push: {
+      // Demo mode has no server to send notifications from.
+      async register() { throw new BackendError("Notifications need the FamilyShield cloud (not available in demo mode)."); },
+      async unregister() { /* nothing registered */ },
+    },
+
     alerts: {
       async list() {
         return db().alerts;

@@ -76,6 +76,11 @@ export interface Backend {
     subscribe(onChange: () => void): () => void;
   };
 
+  push: {
+    register(token: string): Promise<void>;
+    unregister(token: string): Promise<void>;
+  };
+
   circuit: {
     list(): Promise<CircuitRequest[]>;
     get(id: string): Promise<{ request: CircuitRequest; history: ApprovalEvent[] } | null>;
@@ -85,6 +90,9 @@ export interface Backend {
     subscribe(onChange: () => void): () => void;
   };
 }
+
+/** localStorage key holding this phone's push token, so sign-out can stop pushes for the old account. */
+export const PUSH_TOKEN_KEY = "fs.push.token";
 
 export class BackendError extends Error {
   code: string;

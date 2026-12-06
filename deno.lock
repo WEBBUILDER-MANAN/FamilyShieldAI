@@ -28,6 +28,7 @@
         "npm:@capacitor/core@^9.1.0",
         "npm:@capacitor/filesystem@9",
         "npm:@capacitor/keyboard@9",
+        "npm:@capacitor/push-notifications@^9.0.2",
         "npm:@capacitor/share@^9.0.2",
         "npm:@capacitor/splash-screen@^9.0.2",
         "npm:@capacitor/status-bar@^9.0.2",

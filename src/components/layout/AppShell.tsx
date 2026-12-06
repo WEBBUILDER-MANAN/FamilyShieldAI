@@ -1,8 +1,10 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Bell, BookOpen, Home, MessageSquareWarning, Users, FlaskConical, WifiOff } from "lucide-react";
 import { backend } from "../../services";
 import { useOnline } from "../../hooks/useAsync";
-import { useUnreadAlerts } from "../../hooks/useUnreadAlerts";
+import { refreshUnreadAlerts, useUnreadAlerts } from "../../hooks/useUnreadAlerts";
+import { initPush } from "../../lib/push";
 import { CountBadge } from "../ui/Badge";
 import { cn } from "../../lib/cn";
 
@@ -35,6 +37,10 @@ export function StatusBanners() {
 
 export function AppShell() {
   const unread = useUnreadAlerts(true);
+  const navigate = useNavigate();
+  useEffect(() => {
+    void initPush({ navigate: (path) => navigate(path), onForeground: () => void refreshUnreadAlerts() }).catch(() => undefined);
+  }, [navigate]);
   return (
     <div className="flex min-h-dvh flex-col">
       <StatusBanners />

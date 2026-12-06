@@ -110,6 +110,33 @@ begin
   perform pg_temp.act(A::text,'anita@x.in');
   select count(*) into n from alerts where kind='emergency'; insert into pg_temp.results values ('owner received emergency', n=1, n::text);
   select count(*) into n from alerts where kind='circuit_breaker' and title like 'Request declined%'; insert into pg_temp.results values ('requester told of rejection', n=1, n::text);
+
+  -- Push notifications
+  perform pg_temp.act(B::text,'priya@x.in');
+  perform register_push_device('tok-priya-0123456789abcdef');
+  select count(*) into n from push_devices; insert into pg_temp.results values ('device registered for self', n=1, n::text);
+  begin insert into push_devices(user_id, token) values (B, 'tok-direct-0123456789abcdef'); failed:=false; exception when others then failed:=true; end;
+  insert into pg_temp.results values ('direct device insert blocked', failed, null);
+  reset role;
+  perform pg_temp.act(C::text,'mallory@x.in');
+  select count(*) into n from push_devices; insert into pg_temp.results values ('others cannot see device tokens', n=0, n::text);
+  perform unregister_push_device('tok-priya-0123456789abcdef');
+  reset role;
+  select count(*) into n from push_devices where user_id=B; insert into pg_temp.results values ('others cannot unregister my device', n=1, n::text);
+  delete from net.calls;
+  perform pg_temp.act(A::text,'anita@x.in');
+  n := notify_family('emergency','high','Help again','Call me now');
+  reset role;
+  select count(*) into n from net.calls where headers->>'x-push-secret'='test-secret' and body ? 'alert_id';
+  insert into pg_temp.results values ('alert to device owner queues one push', n=1, n::text);
+  delete from net.calls;
+  perform pg_temp.act(B::text,'priya@x.in');
+  n := notify_family('emergency','high','Help from Priya','Call me');
+  reset role;
+  select count(*) into n from net.calls; insert into pg_temp.results values ('no push queued for user without devices', n=0, n::text);
+  perform pg_temp.act(B::text,'priya@x.in');
+  perform unregister_push_device('tok-priya-0123456789abcdef');
+  select count(*) into n from push_devices; insert into pg_temp.results values ('user can unregister own device', n=0, n::text);
   reset role;
 end $$;
 select case when ok then 'PASS' else 'FAIL' end as r, name, detail from pg_temp.results;
