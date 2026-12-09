@@ -11,3 +11,6 @@ android/app/src/main/assets/public
 supabase/.temp
 *.apk
 android/app/google-services.json
+landing/dist/
+landing/.build/
+FamilyShieldAI-*.zip

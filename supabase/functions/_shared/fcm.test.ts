@@ -36,3 +36,16 @@ Deno.test("service account parsing and secret comparison", () => {
   assert(!safeEqual("abc", "abd"));
   assert(!safeEqual("abc", "abcd"));
 });
+
+Deno.test("inspectServiceAccount tolerates quoted, base64 and double-encoded values", async () => {
+  const { inspectServiceAccount } = await import("./fcm.ts");
+  const obj = { project_id: "p", client_email: "e@x", private_key: "-----BEGIN PRIVATE KEY-----\nAAA\n-----END PRIVATE KEY-----\n" };
+  const j = JSON.stringify(obj);
+  for (const raw of [j, `'${j}'`, btoa(j), JSON.stringify(j), `  ${j}\n`]) {
+    const r = inspectServiceAccount(raw);
+    if (!r.sa || r.sa.project_id !== "p" || !r.sa.private_key.includes("\nAAA\n")) throw new Error(`failed for ${raw.slice(0, 10)}`);
+  }
+  if (inspectServiceAccount("").problem !== "missing") throw new Error("missing");
+  if (inspectServiceAccount("{not json").problem !== "not_json") throw new Error("not_json");
+  if (inspectServiceAccount('{"a":1}').problem !== "missing_fields") throw new Error("fields");
+});

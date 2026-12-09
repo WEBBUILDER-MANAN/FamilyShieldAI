@@ -1,13 +1,14 @@
+import type { MediaKind } from "../services/backend";
 import { useState } from "react";
 import { Lock, Trash2, UserCheck } from "lucide-react";
 import { Sheet } from "./ui/Sheet";
 import { Button } from "./ui/Button";
 
-export function ConsentSheet({ open, onClose, onAccept, kind }: { open: boolean; onClose: () => void; onAccept: () => Promise<void> | void; kind: "audio" | "video" }) {
+export function ConsentSheet({ open, onClose, onAccept, kind }: { open: boolean; onClose: () => void; onAccept: () => Promise<void> | void; kind: MediaKind }) {
   const [busy, setBusy] = useState(false);
   const [checked, setChecked] = useState(false);
   const points = [
-    { Icon: UserCheck, text: `Only ${kind} files you choose are analysed. FamilyShield never records calls or monitors other apps.` },
+    { Icon: UserCheck, text: `Only ${kind === "audio" || kind === "video" ? `${kind} files` : `${kind}s`} you choose are analysed. FamilyShield never records calls or monitors other apps.` },
     { Icon: Lock, text: `Your file is uploaded to a private, encrypted folder only you can access, then sent to Google Gemini for analysis.` },
     { Icon: Trash2, text: "The file is deleted right after analysis (unless you turn on “Keep media” in Settings). You can delete results anytime." },
   ];

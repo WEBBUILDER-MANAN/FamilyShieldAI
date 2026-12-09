@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { AudioLines, Clapperboard, FileDown, History as HistoryIcon, MessageSquareWarning } from "lucide-react";
+import { FileDown, History as HistoryIcon } from "lucide-react";
+import { SCAN_ICON, SCAN_LABEL } from "../../lib/scanMeta";
 import { backend } from "../../services";
 import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
@@ -15,17 +16,21 @@ import { Segmented } from "../../components/ui/Toggle";
 import { EmptyState, ErrorState, ListSkeleton } from "../../components/ui/States";
 import { RiskBadge, RISK_META } from "../../components/Risk";
 
-export const SCAN_ICON = { message: MessageSquareWarning, audio: AudioLines, video: Clapperboard } as const;
-export const SCAN_LABEL = { message: "Message", audio: "Audio", video: "Video" } as const;
+const GROUPS = {
+  text: ["message", "link"],
+  images: ["photo", "screenshot", "document"],
+  media: ["audio", "video", "meeting"],
+} as const satisfies Record<string, readonly ScanKind[]>;
+type Filter = "all" | keyof typeof GROUPS;
 const TONE: Record<RiskLevel, "error" | "warning" | "success" | "neutral"> = { high: "error", medium: "warning", low: "success", uncertain: "neutral" };
 
 export default function History() {
   const { profile } = useAuth();
   const toast = useToast();
-  const [filter, setFilter] = useState<"all" | ScanKind>("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [exporting, setExporting] = useState(false);
   const { data, error, loading, reload } = useAsync(() => backend.scans.list(200), []);
-  const list = (data ?? []).filter((s) => filter === "all" || s.scan_type === filter);
+  const list = (data ?? []).filter((s) => filter === "all" || (GROUPS[filter] as readonly ScanKind[]).includes(s.scan_type));
   const counts = (["high", "medium", "low", "uncertain"] as RiskLevel[]).map((l) => ({ l, n: (data ?? []).filter((s) => s.risk_level === l).length }));
 
   const doExport = async () => {
@@ -55,11 +60,11 @@ export default function History() {
         </Card>
       )}
       <Segmented label="Filter scans" value={filter} onChange={setFilter} options={[
-        { value: "all", label: "All" }, { value: "message", label: "Messages" }, { value: "audio", label: "Audio" }, { value: "video", label: "Video" },
+        { value: "all", label: "All" }, { value: "text", label: "Texts & links" }, { value: "images", label: "Images" }, { value: "media", label: "Audio & video" },
       ]} />
       <div className="mt-5">
         {loading && !data ? <ListSkeleton rows={5} /> : error ? <ErrorState error={error} onRetry={reload} /> : list.length === 0 ? (
-          <EmptyState icon={<HistoryIcon className="size-7" />} title="No scans yet" body="Results from ScamGuard, VoiceShield and the Deepfake Detector are kept here privately." />
+          <EmptyState icon={<HistoryIcon className="size-7" />} title="No scans yet" body="Results from ScamGuard, Photo Check, Link & QR Check, VoiceShield, the Deepfake Detector and Meeting Shield are kept here privately." />
         ) : (
           <ListGroup>
             {list.map((s) => {

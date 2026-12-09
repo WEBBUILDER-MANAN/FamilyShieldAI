@@ -16,15 +16,36 @@ export interface PushAlert {
   sender_name?: string | null;
 }
 
-export function parseServiceAccount(raw: string | undefined): ServiceAccount | null {
-  if (!raw) return null;
-  try {
-    const sa = JSON.parse(raw);
+export type ServiceAccountProblem = "missing" | "not_json" | "missing_fields";
+
+/**
+ * Accepts the service-account JSON as pasted in the dashboard, also when it was wrapped in
+ * quotes, base64-encoded, or had its newlines escaped twice. Never returns or logs the value.
+ */
+export function inspectServiceAccount(raw: string | undefined): { sa: ServiceAccount | null; problem?: ServiceAccountProblem } {
+  const text = (raw ?? "").trim();
+  if (!text) return { sa: null, problem: "missing" };
+  const candidates: string[] = [text];
+  if (/^['"]/.test(text) && text.endsWith(text[0])) candidates.push(text.slice(1, -1));
+  if (/^[A-Za-z0-9+/=\s]+$/.test(text)) {
+    try { candidates.push(new TextDecoder().decode(Uint8Array.from(atob(text.replace(/\s/g, "")), (c) => c.charCodeAt(0)))); } catch { /* not base64 */ }
+  }
+  let parsedAny = false;
+  for (const c of candidates) {
+    let v: unknown;
+    try { v = JSON.parse(c); } catch { continue; }
+    if (typeof v === "string") { try { v = JSON.parse(v); } catch { continue; } }
+    parsedAny = true;
+    const sa = v as Record<string, unknown>;
     if (typeof sa?.project_id === "string" && typeof sa?.client_email === "string" && typeof sa?.private_key === "string") {
-      return { project_id: sa.project_id, client_email: sa.client_email, private_key: sa.private_key };
+      return { sa: { project_id: sa.project_id, client_email: sa.client_email, private_key: sa.private_key.replace(/\\n/g, "\n") } };
     }
-  } catch { /* invalid */ }
-  return null;
+  }
+  return { sa: null, problem: parsedAny ? "missing_fields" : "not_json" };
+}
+
+export function parseServiceAccount(raw: string | undefined): ServiceAccount | null {
+  return inspectServiceAccount(raw).sa;
 }
 
 /** Urgent alerts use a high-importance channel (heads-up, sound); everything else a normal one. */

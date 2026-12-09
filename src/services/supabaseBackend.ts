@@ -1,8 +1,9 @@
 import { Capacitor } from "@capacitor/core";
+import { getLanguage } from "../i18n";
 import { FunctionsHttpError, type SupabaseClient } from "@supabase/supabase-js";
 import type {
   Alert, AnalysisOutcome, ApprovalEvent, CircuitRequest, FamilyInvitation, FamilyMember, FamilyState,
-  InvitationCode, Preferences, Profile, ScanRecord, SessionUser, TrustedContact,
+  InvitationCode, Preferences, Profile, ScanRecord, SessionUser, TrustedContact, LinkOutcome, AssistantReply, EntityReport,
 } from "../types";
 import { validateMediaFile } from "../lib/files";
 import { BackendError, PUSH_TOKEN_KEY, type Backend } from "./backend";
@@ -20,7 +21,10 @@ function fail(error: { message?: string } | null | undefined, fallback = "Someth
   throw new BackendError(fallback);
 }
 
-async function invoke<T>(sb: SupabaseClient, name: string, body: Record<string, unknown>): Promise<T> {
+/** Every AI call carries the user's current UI language, so results come back in it. */
+async function invoke<T>(sb: SupabaseClient, name: string, body: Record<string, unknown> | FormData): Promise<T> {
+  if (body instanceof FormData) { if (!body.has("language")) body.append("language", getLanguage()); }
+  else body = { language: getLanguage(), ...body };
   const { data, error } = await sb.functions.invoke(name, { body });
   if (error) {
     if (error instanceof FunctionsHttpError) {
@@ -146,8 +150,8 @@ export function createSupabaseBackend(sb: SupabaseClient): Backend {
         const { error } = await sb.from("scan_history").delete().eq("user_id", await uid());
         if (error) fail(error);
       },
-      analyzeMessage(text) {
-        return invoke<AnalysisOutcome>(sb, "analyze-message", { text });
+      analyzeMessage(text, source) {
+        return invoke<AnalysisOutcome>(sb, "analyze-message", { text, source });
       },
       async analyzeMedia(file, kind, onStage) {
         const check = validateMediaFile(file, kind);
@@ -168,6 +172,45 @@ export function createSupabaseBackend(sb: SupabaseClient): Backend {
           await sb.storage.from("scan-media").remove([path]).catch(() => undefined);
           throw e;
         }
+      },
+      checkLink(text, source) {
+        return invoke<LinkOutcome>(sb, "check-link", { text, source });
+      },
+    },
+
+    assistant: {
+      ask(messages) {
+        return invoke<AssistantReply>(sb, "assistant", { messages: messages.map((m) => ({ role: m.role, text: m.text })) });
+      },
+    },
+
+    language: {
+      async translate(text) {
+        const out = await invoke<{ translation: string; source_language: string; masked: string[] | boolean }>(sb, "language-tools", { action: "translate", text });
+        return { ...out, masked: Array.isArray(out.masked) ? out.masked : [] };
+      },
+      transcribe(audio) {
+        const form = new FormData();
+        const ext = (audio.type.split("/")[1] ?? "webm").split(";")[0];
+        form.append("audio", audio, `speech.${ext}`);
+        return invoke<{ text: string; language: string }>(sb, "language-tools", form);
+      },
+    },
+
+    entities: {
+      async report(kind, value, category, note) {
+        const { error } = await sb.rpc("report_scam_entity", { p_kind: kind, p_value: value, p_category: category, p_note: note });
+        if (error) fail(error, "Could not send the report.");
+      },
+      async myReports() {
+        const { data, error } = await sb.from("scam_entity_reports").select("id,kind,value,category,note,created_at")
+          .eq("reporter_id", await uid()).order("created_at", { ascending: false });
+        if (error) fail(error);
+        return (data ?? []) as EntityReport[];
+      },
+      async removeReport(id) {
+        const { error } = await sb.from("scam_entity_reports").delete().eq("id", id);
+        if (error) fail(error);
       },
     },
 
@@ -254,6 +297,58 @@ export function createSupabaseBackend(sb: SupabaseClient): Backend {
       async remove(id) {
         const { error } = await sb.from("trusted_contacts").delete().eq("id", id);
         if (error) fail(error);
+      },
+    },
+
+    calls: {
+      async report(numberE164, category, note) {
+        const { error } = await sb.rpc("report_scam_number", { p_number: numberE164, p_category: category, p_note: note });
+        if (error) fail(error, "Could not report this number.");
+      },
+      async myReports() {
+        const { data, error } = await sb.from("scam_number_reports").select("id,number_e164,category,note,created_at")
+          .eq("reporter_id", await uid()).order("created_at", { ascending: false });
+        if (error) fail(error);
+        return data ?? [];
+      },
+      async removeReport(id) {
+        const { error } = await sb.from("scam_number_reports").delete().eq("id", id);
+        if (error) fail(error);
+      },
+      async numberList() {
+        const { data, error } = await sb.rpc("scam_number_list");
+        if (error) fail(error, "Could not download the scam number list.");
+        return data ?? [];
+      },
+    },
+
+    live: {
+      async analyzeSegment(segment, ctx) {
+        const form = new FormData();
+        form.append("segment", segment, `segment-${ctx.seq}.webm`);
+        form.append("consent", "true");
+        form.append("seq", String(ctx.seq));
+        form.append("notes", ctx.notes);
+        form.append("score", String(ctx.score));
+        form.append("prior_evidence", String(ctx.priorEvidence));
+        form.append("language", getLanguage());
+        const { data, error } = await sb.functions.invoke("analyze-live", { body: form });
+        if (error) {
+          if (error instanceof FunctionsHttpError) {
+            const payload = await error.context.json().catch(() => null);
+            throw new BackendError(payload?.error?.message ?? "The live analysis service returned an error.", payload?.error?.code ?? "error");
+          }
+          fail(error, "Could not reach the analysis service. Check your connection.");
+        }
+        return data;
+      },
+      async saveMeeting({ title, result }) {
+        const { data, error } = await sb.from("scan_history").insert({
+          user_id: await uid(), scan_type: "meeting", file_name: title.slice(0, 200),
+          risk_level: result.risk_level, risk_score: result.risk_score, result, model: "gemini (live)",
+        }).select("*").single();
+        if (error) fail(error, "Could not save the meeting summary.");
+        return data;
       },
     },
 

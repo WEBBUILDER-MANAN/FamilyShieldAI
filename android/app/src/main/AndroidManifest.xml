@@ -32,6 +32,20 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="in.familyshield.app" android:host="auth" />
             </intent-filter>
+            <!-- Call Shield warnings open in.familyshield.app://calls/flagged -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="in.familyshield.app" android:host="calls" />
+            </intent-filter>
+            <!-- "Share" a suspicious message, screenshot, photo or PDF to FamilyShield from any app -->
+            <intent-filter android:label="Check with FamilyShield">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="application/pdf" />
+            </intent-filter>
 
         </activity>
 
@@ -44,15 +58,54 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+        <!-- Call Shield: Android's caller-ID & spam role. Sees only the incoming number of calls from unknown numbers;
+             no call audio, contacts or call log. Active only after the user picks FamilyShield in Android's dialog. -->
+        <service
+            android:name=".callshield.CallShieldService"
+            android:permission="android.permission.BIND_SCREENING_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
         <!-- Push notifications (Firebase Cloud Messaging) -->
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_shield" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/fs_notification" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="fs_alerts" />
     </application>
 
+    <!-- App Safety sees only these kinds of apps (not QUERY_ALL_PACKAGES): apps with a home-screen icon,
+         accessibility services and device administrators — the kinds that scammers' remote-access and
+         SMS-stealing apps use. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.accessibilityservice.AccessibilityService" />
+        </intent>
+        <intent>
+            <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+        </intent>
+        <!-- Lets "Listen" find the phone's text-to-speech engine (reads alerts aloud, on the phone) -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 13+: asked only when the user taps "Turn on" for notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Asked only when the user taps "Scan QR code"; frames are decoded on the phone and never uploaded -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Asked only when the user taps the microphone to speak a question or message. Audio is recorded
+         only while the button shows "Listening", is sent once to be written down, and is not stored. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 </manifest>

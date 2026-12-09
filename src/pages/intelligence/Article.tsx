@@ -7,6 +7,11 @@ import { Card } from "../../components/ui/Card";
 import { EmptyState } from "../../components/ui/States";
 import { ARTICLE_ICON, CATEGORY_TONE } from "./icons";
 import { cn } from "../../lib/cn";
+import { RegionalTools } from "../../components/VoiceControls";
+import type { ARTICLES as A } from "../../content/safety";
+
+const plain = (a: (typeof A)[number]) =>
+  [a.title, a.summary, ...a.sections.flatMap((s) => [s.heading, s.body ?? "", ...(s.bullets ?? []), ...(s.steps ?? [])])].filter(Boolean).join("\n");
 
 export default function Article() {
   const { slug } = useParams();
@@ -19,12 +24,13 @@ export default function Article() {
     <Page>
       <PageHeader title={a.title} subtitle={a.summary} back="/learn"
         eyebrow={<span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-label", CATEGORY_TONE[a.category])}><I className="size-3.5" /> {a.category} · {a.minutes} min read</span>} />
+      <RegionalTools text={plain(a)} className="mb-4" />
       <article className="flex flex-col gap-4">
         {a.sections.map((s) => (
           <Card key={s.heading}>
             <h2 className="text-title-lg">{s.heading}</h2>
             {s.body && <p className="mt-2 text-body-lg text-on-surface-variant">{s.body}</p>}
-            {s.bullets && <ul className="mt-2 list-disc space-y-1.5 pl-5 text-body-lg text-on-surface-variant">{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
+            {s.bullets && <ul className="mt-2 list-disc space-y-1.5 ps-5 text-body-lg text-on-surface-variant">{s.bullets.map((b) => <li key={b}>{b}</li>)}</ul>}
             {s.steps && (
               <ol className="mt-3 flex flex-col gap-3">
                 {s.steps.map((b, i) => (

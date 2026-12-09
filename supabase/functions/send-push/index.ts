@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { json } from "../_shared/cors.ts";
-import { buildMessage, getAccessToken, isDeadToken, parseServiceAccount, safeEqual, type PushAlert } from "../_shared/fcm.ts";
+import { buildMessage, getAccessToken, inspectServiceAccount, isDeadToken, safeEqual, type PushAlert } from "../_shared/fcm.ts";
 
 // Called only by the database (pg_net trigger on public.alerts), authenticated with a shared secret.
 // It is not callable by app users: verify_jwt is off but every request must carry x-push-secret.
@@ -13,8 +13,8 @@ Deno.serve(async (req) => {
   const { alert_id } = await req.json().catch(() => ({}));
   if (typeof alert_id !== "string" || !/^[0-9a-f-]{36}$/i.test(alert_id)) return json({ error: "bad_request" }, 400);
 
-  const sa = parseServiceAccount(Deno.env.get("FCM_SERVICE_ACCOUNT"));
-  if (!sa) return json({ error: "push_not_configured" }, 503);
+  const { sa, problem } = inspectServiceAccount(Deno.env.get("FCM_SERVICE_ACCOUNT"));
+  if (!sa) return json({ error: "push_not_configured", detail: problem }, 503);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },

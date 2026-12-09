@@ -1,5 +1,6 @@
 export type { AnalysisResult, Indicator, RiskLevel, Confidence, Severity, ScanKind } from "../../supabase/functions/_shared/normalize";
 import type { AnalysisResult, RiskLevel, ScanKind } from "../../supabase/functions/_shared/normalize";
+import type { LangCode } from "../../supabase/functions/_shared/languages";
 
 export interface SessionUser {
   id: string;
@@ -10,7 +11,7 @@ export interface Profile {
   id: string;
   full_name: string;
   phone: string | null;
-  preferred_language: "en" | "hi";
+  preferred_language: LangCode;
   created_at: string;
 }
 
@@ -37,10 +38,48 @@ export interface ScanRecord {
   created_at: string;
 }
 
+export interface ScamReport {
+  id: string;
+  number_e164: string;
+  category: string;
+  note: string;
+  created_at: string;
+}
+
+export interface LiveSegmentResult {
+  result: AnalysisResult & { running_summary?: string };
+  seq: number;
+}
+
 export interface AnalysisOutcome {
   scan: ScanRecord | null;
   result: AnalysisResult;
   saved: boolean;
+}
+
+export type { LinkCheck, Finding, CheckKind } from "../../supabase/functions/_shared/linkRules";
+import type { LinkCheck } from "../../supabase/functions/_shared/linkRules";
+
+export type LinkSource = "paste" | "qr" | "sms" | "whatsapp" | "email" | "call";
+
+export interface LinkOutcome extends AnalysisOutcome {
+  check: LinkCheck;
+  aiUsed: boolean;
+  /** Why the AI explanation was not used, if it was not. */
+  aiNote: string | null;
+}
+
+export type AssistantTool = "scamguard" | "photo" | "qr" | "deepfake" | "callshield" | "meetingshield" | "apps" | "sos" | "learn" | "report" | "family";
+export interface ChatMessage { role: "user" | "assistant"; text: string; tools?: AssistantTool[] }
+export interface AssistantReply { reply: string; suggested_tools: AssistantTool[]; masked: string[] }
+
+export interface EntityReport {
+  id: string;
+  kind: "upi" | "domain";
+  value: string;
+  category: string;
+  note: string;
+  created_at: string;
 }
 
 export type FamilyRole = "owner" | "guardian" | "member";

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell, Database, FileClock, HandCoins, Info, KeyRound, LogOut, Pencil, Share2, ShieldAlert, ShieldCheck,
-  Text, Trash2, Users, Video, UserX, History, BellRing,
+  Text, Trash2, Users, Video, UserX, History, BellRing, Languages,
 } from "lucide-react";
 import { backend } from "../../services";
 import { useAuth } from "../../hooks/useAuth";
@@ -21,6 +21,8 @@ import { Toggle } from "../../components/ui/Toggle";
 import { InlineNotice } from "../../components/ui/States";
 import { passwordProblem } from "../auth/AuthLayout";
 import { disablePush, enablePush, usePush, type PushState } from "../../lib/push";
+import { LanguageSheet } from "../../components/LanguageSheet";
+import { LANGUAGES, REVIEWED, t as tr, useLanguage } from "../../i18n";
 
 function pushNote(p: PushState): string {
   if (p.unavailable === "web") return "Available in the FamilyShield Android app.";
@@ -153,6 +155,8 @@ export default function Settings() {
     }
   };
   const push = usePush();
+  const lang = useLanguage();
+  const [langOpen, setLangOpen] = useState(false);
   const t = (key: keyof Preferences) => ({ checked: Boolean(prefs?.[key]), disabled: !prefs || saving === key, onChange: (v: boolean) => void setPref(key, v as never) });
 
   return (
@@ -167,6 +171,14 @@ export default function Settings() {
         </div>
         <Button size="sm" variant="tonal" icon={<Pencil className="size-4" />} onClick={() => setSheet("profile")}>Edit</Button>
       </Card>
+
+      <Group title={tr("lang.title")}>
+        <ListGroup>
+          <ListRow onClick={() => setLangOpen(true)} leading={<IconTile><Languages className="size-5" /></IconTile>}
+            title={<span lang={lang}>{LANGUAGES[lang].native}{lang !== "en" && <span className="text-on-surface-variant"> · {LANGUAGES[lang].english}</span>}</span>}
+            subtitle={REVIEWED.includes(lang) ? tr("lang.subtitle") : `${tr("lang.beta")} · ${tr("lang.aiNote")}`} />
+        </ListGroup>
+      </Group>
 
       <Group title="Family">
         <ListGroup>
@@ -234,6 +246,7 @@ export default function Settings() {
       <ProfileSheet key={`p-${sheet}`} open={sheet === "profile"} onClose={() => setSheet(null)} />
       <PasswordSheet open={sheet === "password"} onClose={() => setSheet(null)} />
       <DeleteAccountSheet open={sheet === "delete"} onClose={() => setSheet(null)} />
+      <LanguageSheet open={langOpen} onClose={() => setLangOpen(false)} />
     </Page>
   );
 }

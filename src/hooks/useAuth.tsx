@@ -1,3 +1,5 @@
+import { getLanguage, hasSavedLanguage, setLanguage } from "../i18n";
+import { isLang } from "../../supabase/functions/_shared/languages";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { backend } from "../services";
 import type { Preferences, Profile, SessionUser } from "../types";
@@ -34,6 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const [p, pr] = await Promise.all([backend.profile.get(), backend.preferences.get()]);
       setProfile(p);
       setPrefs(pr);
+      // A language chosen on another device follows the user here, unless this device has its own choice.
+      if (!hasSavedLanguage() && isLang(p.preferred_language) && p.preferred_language !== getLanguage()) void setLanguage(p.preferred_language);
     } catch {
       // Profile row is created by a DB trigger; transient failures are retried by screens via refresh().
     }

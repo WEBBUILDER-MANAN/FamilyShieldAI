@@ -11,6 +11,7 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
+import { RegionalTools } from "../../components/VoiceControls";
 import { AlertIcon, KIND_LABEL } from "./alertMeta";
 
 export default function AlertDetail() {
@@ -46,6 +47,7 @@ export default function AlertDetail() {
         <h1 className="mt-4 text-headline">{a.title}</h1>
         <p className="mt-1 text-label text-outline">{fullDate(a.created_at)}{a.sender_name ? ` · from ${a.sender_name}` : ""}</p>
         <p className="mt-4 whitespace-pre-line text-body-lg text-on-surface-variant">{a.body}</p>
+        <RegionalTools text={`${a.title}\n${a.body}`} className="mt-4" />
       </Card>
       <div className="mt-4 flex flex-col gap-3">
         {link && <Link to={link.to}><Button full size="lg" trailingIcon={<ArrowRight className="size-5" />}>{link.label}</Button></Link>}

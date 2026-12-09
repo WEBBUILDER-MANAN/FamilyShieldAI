@@ -1,0 +1,26 @@
+import type { Dict } from "./en";
+const kok: Partial<Dict> = {
+  "nav.home": "मुखेल", "nav.family": "कुटुंब", "nav.alerts": "सतर्कताय", "nav.learn": "शिकात", "nav.check": "तपासात",
+  "greet.morning": "सुप्रभात", "greet.afternoon": "नमस्कार", "greet.evening": "बरी सांज",
+  "home.checkSomething": "कितें तरी तपासात", "home.protection": "सदांच राखण", "home.yourFamily": "तुमचें कुटुंब",
+  "home.recentAlerts": "नवीं सतर्कताय", "home.recentScans": "नवीं तपासणी", "home.manage": "वेवस्थापन", "home.seeAll": "सगळें पळयात",
+  "home.history": "इतिहास", "home.assistantTitle": "सुरक्षा सहाय्यकाक विचारात",
+  "home.call1930": "1930 चेर फोन करात", "home.helpline": "सायबर फटींगपण हेल्पलायन", "home.guides": "सुरक्षा मार्गदर्शक",
+  "home.noAlerts": "खंयचीच सतर्कताय ना. सगळें शांत.",
+  "tool.message": "संदेश", "tool.messageSub": "SMS, WhatsApp, ई-मेल",
+  "tool.photo": "फोटो आनी दस्तावेज", "tool.qr": "QR, लिंक आनी UPI", "tool.qrSub": "पैशे दिवचे आदीं",
+  "tool.voice": "व्हॉयस नोट", "tool.video": "व्हिडियो", "tool.payment": "पैशे तपासणी",
+  "score.title": "कुटुंब सुरक्षा गूण",
+  "risk.low": "उणो धोको", "risk.medium": "मध्यम धोको", "risk.high": "चड धोको", "risk.uncertain": "खात्री ना", "risk.score": "धोको गूण",
+  "result.indicators": "मेळिल्लीं चिन्नां", "result.why": "हो निकाल कित्याक", "result.todo": "आतां कितें करचें",
+  "result.alertFamily": "कुटुंबाक सतर्क करात", "result.translation": "तुमच्या भाशेंत",
+  "common.listen": "आयकात", "common.stop": "थांबयात", "common.translate": "अणकार", "common.translating": "अणकार जाता…",
+  "common.speak": "उलयात", "common.send": "धाडात", "common.tryAgain": "परत यत्न करात", "common.thinking": "चिंतता…",
+  "sg.scan": "संदेश तपासात", "sg.never": "OTP, PIN वा पासवर्ड केन्नाच पेस्ट करूं नाकात.",
+  "link.receiveTip": "पैशे घेवपाक केन्नाच QR स्कॅन करचो वा UPI PIN घालचो पडना.",
+  "as.title": "सुरक्षा सहाय्यक", "as.hello": "नमस्कार! हांव तुमच्या कुटुंबाचो सुरक्षा सहाय्यक.",
+  "as.placeholder": "प्रस्न बरयात वा उलयात…", "as.lost": "पैशे गेले? आतांच 1930 चेर फोन करात",
+  "lang.title": "भास", "lang.beta": "बीटा", "lang.changed": "भास बदलली",
+  "lang.aiNote": "AI जापो ह्या भाशेंत बरयतात. कांय तपशीलवार स्क्रीन अजून इंग्लीशींत आसात.",
+};
+export default kok;

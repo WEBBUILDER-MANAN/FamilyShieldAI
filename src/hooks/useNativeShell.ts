@@ -34,6 +34,11 @@ export function useNativeShell() {
         else navigate(-1);
       });
       const url = await App.addListener("appUrlOpen", async ({ url }) => {
+        // Call Shield warning tapped: in.familyshield.app://calls/flagged
+        if (url.startsWith("in.familyshield.app://calls")) {
+          navigate("/calls");
+          return;
+        }
         // in.familyshield.app://auth/reset#access_token=...&refresh_token=...&type=recovery
         const hash = url.split("#")[1];
         if (!hash || !supabase) return;

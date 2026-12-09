@@ -27,6 +27,12 @@ const Article = lazy(() => import("./pages/intelligence/Article"));
 const History = lazy(() => import("./pages/history/History"));
 const ScanDetail = lazy(() => import("./pages/history/ScanDetail"));
 const Settings = lazy(() => import("./pages/settings/Settings"));
+const CallShield = lazy(() => import("./pages/calls/CallShield"));
+const MeetingShield = lazy(() => import("./pages/meeting/MeetingShield"));
+const PhotoCheck = lazy(() => import("./pages/photo/PhotoCheck"));
+const LinkCheck = lazy(() => import("./pages/qr/LinkCheck"));
+const Assistant = lazy(() => import("./pages/assistant/Assistant"));
+const AppSafety = lazy(() => import("./pages/apps/AppSafety"));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { ready, user, recovery } = useAuth();
@@ -68,8 +74,14 @@ export default function App() {
                 <Route element={<RequireAuth><AppShell /></RequireAuth>}>
                   <Route path="/home" element={<Dashboard />} />
                   <Route path="/scamguard" element={<ScamGuard />} />
+                  <Route path="/calls" element={<CallShield />} />
+                  <Route path="/meeting" element={<MeetingShield />} />
                   <Route path="/voiceshield" element={<VoiceShield />} />
                   <Route path="/deepfake" element={<Deepfake />} />
+                  <Route path="/photo" element={<PhotoCheck />} />
+                  <Route path="/qr" element={<LinkCheck />} />
+                  <Route path="/assistant" element={<Assistant />} />
+                  <Route path="/apps" element={<AppSafety />} />
                   <Route path="/family" element={<Family />} />
                   <Route path="/circuit" element={<CircuitList />} />
                   <Route path="/circuit/new" element={<CircuitNew />} />

@@ -3,6 +3,7 @@ import type {
   ScanRecord, SessionUser, TrustedContact,
 } from "../types";
 import { BackendError, type Backend } from "./backend";
+import { ruleBasedResult, runChecks } from "../../supabase/functions/_shared/linkRules";
 
 /**
  * DEMO MODE — explicitly labelled in the UI with a persistent banner.
@@ -173,7 +174,51 @@ export function createDemoBackend(): Backend {
         throw new BackendError("AI analysis needs the online FamilyShield service. Demo mode never invents AI results.", "ai_unavailable");
       },
       async analyzeMedia() {
-        throw new BackendError("Audio and video analysis need the online FamilyShield service. Demo mode never invents AI results.", "ai_unavailable");
+        throw new BackendError("Photo, document, audio and video analysis need the online FamilyShield service. Demo mode never invents AI results.", "ai_unavailable");
+      },
+      // The fixed rules run on the device, so link checks work in demo mode — without domain age, reports or AI.
+      async checkLink(text) {
+        const d = db();
+        const check = runChecks(text);
+        const result = ruleBasedResult(check);
+        const scan: ScanRecord = {
+          id: id(), scan_type: "link", input_excerpt: d.prefs.store_scan_excerpts ? check.value.slice(0, 600) : null, file_name: null,
+          risk_level: result.risk_level, risk_score: result.risk_score, result, model: "rules", created_at: now(),
+        };
+        d.scans.unshift(scan);
+        save(d);
+        return { scan, result, saved: true, check, aiUsed: false,
+          aiNote: "Demo mode: FamilyShield's rules ran on this device. Domain age, community reports and the AI explanation need the online service." };
+      },
+    },
+
+    language: {
+      async translate() {
+        throw new BackendError("Translation needs the online FamilyShield service. Demo mode never invents AI results.", "ai_unavailable");
+      },
+      async transcribe() {
+        throw new BackendError("Speech-to-text needs the online FamilyShield service. Demo mode never invents AI results.", "ai_unavailable");
+      },
+    },
+
+    assistant: {
+      async ask() {
+        throw new BackendError("The Family Safety Assistant needs the online FamilyShield service. Demo mode never invents AI answers.", "ai_unavailable");
+      },
+    },
+
+    entities: {
+      async report(kind, value, category, note) {
+        const v = value.trim().toLowerCase();
+        if (kind === "upi" && !/^[a-z0-9][a-z0-9._-]{1,255}@[a-z][a-z0-9.-]{1,63}$/.test(v)) throw new BackendError("Enter a UPI ID like name@bank");
+        const list = JSON.parse(localStorage.getItem("fs.demo.entities") ?? "[]");
+        list.unshift({ id: id(), kind, value: v, category, note, created_at: now() });
+        localStorage.setItem("fs.demo.entities", JSON.stringify(list.slice(0, 50)));
+      },
+      async myReports() { return JSON.parse(localStorage.getItem("fs.demo.entities") ?? "[]"); },
+      async removeReport(rid) {
+        const list = JSON.parse(localStorage.getItem("fs.demo.entities") ?? "[]").filter((r: { id: string }) => r.id !== rid);
+        localStorage.setItem("fs.demo.entities", JSON.stringify(list));
       },
     },
 
@@ -278,6 +323,26 @@ export function createDemoBackend(): Backend {
         d.contacts = d.contacts.filter((x) => x.id !== cid);
         save(d);
       },
+    },
+
+    calls: {
+      // Demo mode keeps reports on this device only; there is no shared list to match calls against.
+      async report(numberE164, category, note) {
+        const list = JSON.parse(localStorage.getItem("fs.demo.reports") ?? "[]");
+        list.unshift({ id: crypto.randomUUID(), number_e164: numberE164, category, note, created_at: new Date().toISOString() });
+        localStorage.setItem("fs.demo.reports", JSON.stringify(list.slice(0, 50)));
+      },
+      async myReports() { return JSON.parse(localStorage.getItem("fs.demo.reports") ?? "[]"); },
+      async removeReport(id) {
+        const list = JSON.parse(localStorage.getItem("fs.demo.reports") ?? "[]").filter((r: { id: string }) => r.id !== id);
+        localStorage.setItem("fs.demo.reports", JSON.stringify(list));
+      },
+      async numberList() { return []; },
+    },
+
+    live: {
+      async analyzeSegment() { throw new BackendError("Live AI analysis needs the FamilyShield cloud (not available in demo mode).", "ai_unavailable"); },
+      async saveMeeting() { return null; },
     },
 
     push: {

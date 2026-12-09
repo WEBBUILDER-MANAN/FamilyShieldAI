@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AlertTriangle, FlaskConical, IndianRupee, Send, Users } from "lucide-react";
 import { backend } from "../../services";
 import { useAsync } from "../../hooks/useAsync";
@@ -20,9 +20,11 @@ export default function CircuitNew() {
   const toast = useToast();
   const fam = useAsync(() => backend.family.get(), []);
   const approvers = (fam.data?.members ?? []).filter((m) => m.can_approve_requests && m.user_id !== user?.id);
-  const [amount, setAmount] = useState("");
-  const [payee, setPayee] = useState("");
-  const [reason, setReason] = useState("");
+  // Prefill from a scanned payment QR (Link & QR Check). Nothing is paid: this only asks family.
+  const prefill = (useLocation().state ?? {}) as { amount?: string; payee?: string; reason?: string };
+  const [amount, setAmount] = useState(prefill.amount ?? "");
+  const [payee, setPayee] = useState(prefill.payee ?? "");
+  const [reason, setReason] = useState(prefill.reason ?? "");
   const [approver, setApprover] = useState("");
   const [flags, setFlags] = useState<string[]>([]);
   const [touched, setTouched] = useState(false);

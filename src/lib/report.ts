@@ -4,7 +4,10 @@ import { fullDate } from "./format";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const LEVEL_COLOR = { low: "#0F766E", medium: "#B45309", high: "#BA1A1A", uncertain: "#444653" } as const;
-const TYPE = { message: "ScamGuard AI — message", audio: "VoiceShield — audio", video: "Deepfake Detector — video" } as const;
+const TYPE = {
+  message: "ScamGuard AI — message", audio: "VoiceShield — audio", video: "Deepfake Detector — video", meeting: "Meeting Shield — live meeting",
+  photo: "Photo Check — photo", screenshot: "Photo Check — screenshot", document: "Photo Check — document", link: "Link & QR Check",
+} as const;
 
 export function buildReportHtml(scans: ScanRecord[], ownerName: string): string {
   const items = scans.map((s) => {

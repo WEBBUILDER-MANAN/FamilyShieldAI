@@ -315,7 +315,7 @@ export default function Family() {
   const fam = useAsync(() => backend.family.get(), []);
   const contacts = useAsync(() => backend.contacts.list(), []);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [sosOpen, setSosOpen] = useState(false);
+  const [sosOpen, setSosOpen] = useState(() => params.get("sos") === "1");
   const [member, setMember] = useState<FamilyMember | null>(null);
   const { run } = useAction();
   const family = fam.data;

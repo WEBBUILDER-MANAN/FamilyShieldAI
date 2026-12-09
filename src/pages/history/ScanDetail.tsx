@@ -12,7 +12,7 @@ import { AnalysisResultView } from "../../components/AnalysisResultView";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui/States";
-import { SCAN_LABEL } from "./History";
+import { SCAN_LABEL } from "../../lib/scanMeta";
 
 export default function ScanDetail() {
   const { id = "" } = useParams();
@@ -31,12 +31,12 @@ export default function ScanDetail() {
       <PageHeader title={`${SCAN_LABEL[s.scan_type]} scan`} subtitle={fullDate(s.created_at)} back="/history" />
       {(s.input_excerpt || s.file_name) && (
         <Card className="mb-4">
-          <p className="text-label text-on-surface-variant">{s.scan_type === "message" ? "Message checked" : s.file_name}</p>
+          <p className="text-label text-on-surface-variant">{s.scan_type === "message" ? "Message checked" : s.scan_type === "link" ? "Item checked" : s.file_name ?? "Text found"}</p>
           {s.input_excerpt && <p className="mt-1.5 line-clamp-6 whitespace-pre-wrap text-body text-on-surface-variant">{s.input_excerpt}</p>}
         </Card>
       )}
       <AnalysisResultView result={s.result} kind={s.scan_type} />
-      <p className="mt-3 text-center font-mono text-[12px] text-outline">Analysed by {s.model || "AI"}</p>
+      <p className="mt-3 text-center font-mono text-[12px] text-outline">{s.model === "rules" ? "Checked with FamilyShield rules (no AI)" : `Analysed by ${s.model || "AI"}`}</p>
       <div className="mt-5 flex gap-3">
         <Button variant="ghost" full className="text-error" loading={busy === "del"} icon={<Trash2 className="size-4" />} onClick={async () => {
           if (!confirm("Delete this scan permanently?")) return;

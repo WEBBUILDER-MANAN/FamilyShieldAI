@@ -40,6 +40,7 @@
         "npm:@types/react-dom@^19.3.0",
         "npm:@types/react@^19.3.0",
         "npm:@vitejs/plugin-react@^6.3.0",
+        "npm:jsqr@^1.4.0",
         "npm:lucide-react@^1.88.0",
         "npm:oxlint@^1.94.0",
         "npm:react-dom@^19.3.1",

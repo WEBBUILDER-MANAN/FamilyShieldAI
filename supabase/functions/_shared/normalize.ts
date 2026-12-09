@@ -3,7 +3,12 @@
 export type RiskLevel = "low" | "medium" | "high" | "uncertain";
 export type Confidence = "low" | "medium" | "high";
 export type Severity = "low" | "medium" | "high";
-export type ScanKind = "message" | "audio" | "video";
+export type ScanKind = "message" | "audio" | "video" | "meeting" | "photo" | "screenshot" | "document" | "link";
+
+/** Kinds judged mostly on text: a high verdict may stand at low confidence, and there is no transcript of speech. */
+const TEXT_KINDS: ScanKind[] = ["message", "link"];
+/** Kinds where the AI judges whether the media itself is synthetic: never HIGH on low confidence. */
+const AUTHENTICITY_KINDS: ScanKind[] = ["audio", "video", "meeting", "photo"];
 
 export interface Indicator {
   label: string;
@@ -24,6 +29,8 @@ export interface AnalysisResult {
   limitations: string[];
   transcript: string | null;
   detected_language: string | null;
+  /** The content translated into the reader's language, when it was in another language. */
+  translation?: string | null;
 }
 
 const LEVELS: RiskLevel[] = ["low", "medium", "high", "uncertain"];
@@ -41,6 +48,25 @@ export const STANDARD_LIMITATIONS: Record<ScanKind, string[]> = {
   video: [
     "No tool can guarantee deepfake detection. Findings describe observable inconsistencies, not proof.",
     "Compression, poor lighting and low resolution can create artefacts in genuine videos.",
+  ],
+  photo: [
+    "No tool can prove whether a photo is real, edited or AI-generated. Findings describe what can be seen, not proof.",
+    "Compression, filters and screenshots of photos create artefacts in genuine pictures too.",
+  ],
+  screenshot: [
+    "A screenshot can be edited perfectly. A payment is only real if it shows in your own bank or UPI app.",
+    "AI analysis can be wrong. Verify through an official number or app you open yourself.",
+  ],
+  document: [
+    "This check reads the document's content and visible features. It cannot verify stamps, signatures or registration numbers with any authority.",
+    "AI analysis can be wrong. Confirm with the organisation using contact details you find yourself.",
+  ],
+  link: [
+    "Website and payment checks use warning signs, public domain records and community reports. A clean result does not prove something is safe.",
+  ],
+  meeting: [
+    "Live analysis looks at short segments of the shared meeting and can miss or misread things. It cannot prove who someone is.",
+    "No tool can guarantee deepfake detection. Video calls are compressed, which also causes artefacts in genuine calls.",
   ],
 };
 
@@ -83,7 +109,7 @@ export function levelForScore(score: number): Exclude<RiskLevel, "uncertain"> {
  *  - low-confidence media verdicts can never be HIGH;
  *  - standard limitations are always appended.
  */
-export function normalizeResult(raw: unknown, kind: ScanKind): AnalysisResult {
+export function normalizeResult(raw: unknown, kind: ScanKind, opts: { priorEvidence?: boolean } = {}): AnalysisResult {
   if (!raw || typeof raw !== "object") throw new InvalidModelOutput("Model returned no JSON object");
   const r = raw as Record<string, unknown>;
   const summary = str(r.summary, 400);
@@ -96,13 +122,15 @@ export function normalizeResult(raw: unknown, kind: ScanKind): AnalysisResult {
 
   const confidence = pick(r.confidence, CONF, "low");
   const inds = indicators(r.indicators);
-  const manip = kind === "message" ? [] : indicators(r.manipulation_indicators);
+  const labels = new Set(inds.map((i) => i.label.toLowerCase()));
+  const manip = TEXT_KINDS.includes(kind) ? [] : indicators(r.manipulation_indicators).filter((i) => !labels.has(i.label.toLowerCase()));
   let level = pick(r.risk_level, LEVELS, "uncertain");
 
   if (level !== "uncertain") level = levelForScore(score);
-  const evidenced = [...inds, ...manip].some((i) => i.evidence.length > 0);
+  // In a live meeting, evidence found in earlier segments still supports the overall verdict.
+  const evidenced = [...inds, ...manip].some((i) => i.evidence.length > 0) || opts.priorEvidence === true;
   if (level === "high" && !evidenced) level = "uncertain";
-  if (kind !== "message" && confidence === "low" && level === "high") level = "uncertain";
+  if (AUTHENTICITY_KINDS.includes(kind) && confidence === "low" && level === "high") level = "uncertain";
   if (level === "uncertain") score = Math.min(score, 69);
 
   const limitations = [...strings(r.limitations, 5, 300)];
@@ -123,7 +151,8 @@ export function normalizeResult(raw: unknown, kind: ScanKind): AnalysisResult {
     explanation,
     recommended_actions: actions,
     limitations,
-    transcript: kind === "message" ? null : str(r.transcript, 8000) || null,
+    transcript: TEXT_KINDS.includes(kind) ? null : str(r.transcript, 8000) || null,
     detected_language: str(r.detected_language, 40) || null,
+    translation: str(r.translation, 2500) || null,
   };
 }

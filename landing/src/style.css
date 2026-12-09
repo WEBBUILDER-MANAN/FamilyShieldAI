@@ -1,0 +1,5 @@
+/* Landing page styles: the app's design tokens (shared with src/styles/index.css), scanning only the rendered page. */
+@import "@fontsource-variable/inter";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "tailwindcss" source(none);
+@source "./index.html";

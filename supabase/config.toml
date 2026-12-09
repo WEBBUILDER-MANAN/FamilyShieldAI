@@ -20,3 +20,15 @@ verify_jwt = true
 # Called by the database trigger with a shared secret (x-push-secret), not by app users.
 [functions.send-push]
 verify_jwt = false
+
+[functions.analyze-live]
+verify_jwt = true
+
+[functions.check-link]
+verify_jwt = true
+
+[functions.assistant]
+verify_jwt = true
+
+[functions.language-tools]
+verify_jwt = true

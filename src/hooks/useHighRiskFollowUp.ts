@@ -5,7 +5,10 @@ import { useAuth } from "./useAuth";
 import { useToast } from "./useToast";
 import { refreshUnreadAlerts } from "./useUnreadAlerts";
 
-const KIND_LABEL: Record<ScanKind, string> = { message: "message", audio: "audio recording", video: "video" };
+const KIND_LABEL: Record<ScanKind, string> = {
+  message: "message", audio: "audio recording", video: "video", meeting: "meeting",
+  photo: "photo", screenshot: "screenshot", document: "document", link: "link or payment request",
+};
 
 /** After a HIGH result: log a scam warning in the user's Alert Centre and offer to alert family. */
 export function useHighRiskFollowUp(kind: ScanKind) {

@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 });
 export const formatINR = (n: number) => inr.format(n);
 
@@ -29,9 +30,9 @@ export function initials(name: string): string {
 
 export function greeting(date = new Date()): string {
   const h = date.getHours();
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
+  if (h < 12) return t("greet.morning");
+  if (h < 17) return t("greet.afternoon");
+  return t("greet.evening");
 }
 
 export const fileSize = (bytes: number) =>

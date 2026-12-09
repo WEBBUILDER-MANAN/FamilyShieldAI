@@ -16,11 +16,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 px-5" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(92px+env(safe-area-inset-bottom))] z-[60] flex flex-col items-center gap-2 px-5" aria-live="polite">
         {toasts.map((t) => {
           const I = Icon[t.tone];
           return (
-            <div key={t.id} role="status" className="animate-enter pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md bg-inverse-surface px-4 py-3 text-body text-white shadow-raised">
+            <div key={t.id} role="status" data-liquid="dark" className="glass-dark pointer-events-auto flex w-full max-w-sm animate-glass-in items-start gap-3 rounded-[22px] px-4 py-3 text-body text-white">
               <I className={`mt-0.5 size-5 shrink-0 ${t.tone === "error" ? "text-[#FFB4AB]" : t.tone === "success" ? "text-[#6BD8CB]" : "text-[#B8C4FF]"}`} strokeWidth={1.75} />
               <span>{t.message}</span>
             </div>

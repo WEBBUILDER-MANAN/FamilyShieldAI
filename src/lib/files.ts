@@ -13,12 +13,34 @@ export const MEDIA_TYPES = {
     label: "MP4, WebM, MOV or 3GP",
     accept: "video/*,.mp4,.webm,.mov,.3gp",
   },
+  photo: {
+    mimes: ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
+    extensions: ["jpg", "jpeg", "png", "webp", "heic", "heif"],
+    label: "JPG, PNG, WebP or HEIC",
+    accept: "image/*,.jpg,.jpeg,.png,.webp,.heic,.heif",
+  },
+  screenshot: {
+    mimes: ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
+    extensions: ["jpg", "jpeg", "png", "webp", "heic", "heif"],
+    label: "JPG, PNG, WebP or HEIC",
+    accept: "image/*,.jpg,.jpeg,.png,.webp,.heic,.heif",
+  },
+  document: {
+    mimes: ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
+    extensions: ["pdf", "jpg", "jpeg", "png", "webp", "heic", "heif"],
+    label: "PDF, JPG, PNG, WebP or HEIC",
+    accept: "application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.webp,.heic",
+  },
 } as const;
+
+export type FileKind = keyof typeof MEDIA_TYPES;
 
 const EXT_TO_MIME: Record<string, string> = {
   mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg", oga: "audio/ogg",
   opus: "audio/ogg", flac: "audio/flac", webm: "audio/webm",
   mp4: "video/mp4", mov: "video/quicktime", "3gp": "video/3gpp",
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif",
+  pdf: "application/pdf",
 };
 
 export interface FileCheck {
@@ -28,7 +50,7 @@ export interface FileCheck {
 }
 
 /** Android pickers sometimes report empty/odd mime types, so fall back to the extension. */
-export function validateMediaFile(file: { name: string; size: number; type: string }, kind: "audio" | "video"): FileCheck {
+export function validateMediaFile(file: { name: string; size: number; type: string }, kind: FileKind): FileCheck {
   const spec = MEDIA_TYPES[kind];
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   let mime = file.type.toLowerCase();
@@ -39,9 +61,10 @@ export function validateMediaFile(file: { name: string; size: number; type: stri
   if (!(spec.mimes as readonly string[]).includes(mime)) {
     return { ok: false, mime, error: `This file type isn't supported. Please choose ${spec.label}.` };
   }
+  if (mime === "image/jpg") mime = "image/jpeg";
   if (file.size === 0) return { ok: false, mime, error: "This file is empty." };
   if (file.size > MAX_MEDIA_BYTES) {
-    return { ok: false, mime, error: `This file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 20 MB — try a shorter clip.` };
+    return { ok: false, mime, error: `This file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 20 MB — ${kind === "audio" || kind === "video" ? "try a shorter clip" : "try a smaller file"}.` };
   }
   return { ok: true, mime };
 }

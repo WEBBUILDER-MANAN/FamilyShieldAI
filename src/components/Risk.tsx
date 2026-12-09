@@ -1,12 +1,13 @@
 import { ShieldAlert, ShieldCheck, ShieldQuestion, Shield } from "lucide-react";
 import type { RiskLevel } from "../types";
 import { Badge, type Tone } from "./ui/Badge";
+import { t } from "../i18n";
 
 export const RISK_META: Record<RiskLevel, { label: string; tone: Tone; color: string; soft: string; Icon: typeof Shield }> = {
-  low: { label: "Low risk", tone: "success", color: "#0F766E", soft: "#CCFBF1", Icon: ShieldCheck },
-  medium: { label: "Medium risk", tone: "warning", color: "#B45309", soft: "#FEF3C7", Icon: Shield },
-  high: { label: "High risk", tone: "error", color: "#BA1A1A", soft: "#FFDAD6", Icon: ShieldAlert },
-  uncertain: { label: "Uncertain", tone: "neutral", color: "#444653", soft: "#EFEEEB", Icon: ShieldQuestion },
+  low: { get label() { return t("risk.low"); }, tone: "success", color: "#0F766E", soft: "#CCFBF1", Icon: ShieldCheck },
+  medium: { get label() { return t("risk.medium"); }, tone: "warning", color: "#B45309", soft: "#FEF3C7", Icon: Shield },
+  high: { get label() { return t("risk.high"); }, tone: "error", color: "#BA1A1A", soft: "#FFDAD6", Icon: ShieldAlert },
+  uncertain: { get label() { return t("risk.uncertain"); }, tone: "neutral", color: "#444653", soft: "#EFEEEB", Icon: ShieldQuestion },
 };
 
 export function RiskBadge({ level }: { level: RiskLevel }) {
@@ -31,7 +32,7 @@ export function RiskMeter({ level, score, size = 132 }: { level: RiskLevel; scor
         {level === "uncertain"
           ? <m.Icon className="size-9" style={{ color: m.color }} strokeWidth={1.5} />
           : <span className="font-mono text-[32px] font-semibold leading-none tabular" style={{ color: m.color }}>{score}</span>}
-        <span className="mt-1 text-label-sm text-on-surface-variant">{level === "uncertain" ? "Not enough evidence" : "risk score"}</span>
+        <span className="mt-1 text-label-sm text-on-surface-variant">{level === "uncertain" ? "Not enough evidence" : t("risk.score")}</span>
       </div>
     </div>
   );

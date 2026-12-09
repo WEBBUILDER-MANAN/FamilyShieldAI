@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { CloudUpload, FileAudio, FileVideo, RotateCcw, Sparkles, X, CheckCircle2, Loader2, CircleDashed, ShieldCheck } from "lucide-react";
+import { CloudUpload, FileAudio, FileImage, FileText, FileVideo, RotateCcw, Sparkles, X, CheckCircle2, Loader2, CircleDashed, ShieldCheck } from "lucide-react";
 import { backend, BackendError, type AnalysisStage } from "../services";
+import type { MediaKind } from "../services/backend";
 import { useAuth } from "../hooks/useAuth";
 import { useToast } from "../hooks/useToast";
 import { useHighRiskFollowUp } from "../hooks/useHighRiskFollowUp";
@@ -21,10 +22,23 @@ const STAGES: { id: AnalysisStage; label: string }[] = [
   { id: "saving", label: "Preparing your report" },
 ];
 
-export function MediaAnalyzer({ kind, analysingHints, intro }: { kind: "audio" | "video"; analysingHints: string[]; intro: ReactNode }) {
+const CHOOSE: Record<MediaKind, string> = {
+  audio: "Choose an audio file", video: "Choose a video", photo: "Choose a photo", screenshot: "Choose a screenshot", document: "Choose a PDF or photo of a document",
+};
+const ACTION: Record<MediaKind, string> = {
+  audio: "Verify Audio", video: "Check Video", photo: "Check Photo", screenshot: "Check Screenshot", document: "Check Document",
+};
+const ICON = { audio: FileAudio, video: FileVideo, photo: FileImage, screenshot: FileImage, document: FileText } as const;
+
+export function MediaAnalyzer({ kind, analysingHints, intro, initialFile }: {
+  kind: MediaKind; analysingHints: string[]; intro: ReactNode;
+  /** A file handed in from elsewhere (e.g. shared from another app); consent is still asked first. */
+  initialFile?: File | null;
+}) {
   const { prefs, setPrefs } = useAuth();
   const toast = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
+  const pendingRef = useRef<File | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -35,7 +49,8 @@ export function MediaAnalyzer({ kind, analysingHints, intro }: { kind: "audio" |
   const [error, setError] = useState<BackendError | Error | null>(null);
   const followUp = useHighRiskFollowUp(kind);
   const spec = MEDIA_TYPES[kind];
-  const FileIcon = kind === "audio" ? FileAudio : FileVideo;
+  const FileIcon = ICON[kind];
+  const isPdf = file?.type === "application/pdf" || file?.name.toLowerCase().endsWith(".pdf");
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   useEffect(() => {
@@ -43,6 +58,13 @@ export function MediaAnalyzer({ kind, analysingHints, intro }: { kind: "audio" |
     const t = setInterval(() => setHint((h) => (h + 1) % analysingHints.length), 2600);
     return () => clearInterval(t);
   }, [stage, analysingHints.length]);
+
+  useEffect(() => {
+    if (!initialFile) return;
+    if (!prefs?.media_consent_at) { pendingRef.current = initialFile; setConsentOpen(true); }
+    else onFile(initialFile);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialFile]);
 
   const pick = () => {
     if (!prefs?.media_consent_at) setConsentOpen(true);
@@ -111,7 +133,7 @@ export function MediaAnalyzer({ kind, analysingHints, intro }: { kind: "audio" |
                   <CloudUpload className="size-9" strokeWidth={1.5} />
                 </span>
               </span>
-              <span className="text-title-lg">Choose {kind === "audio" ? "an audio file" : "a video"}</span>
+              <span className="text-title-lg">{CHOOSE[kind]}</span>
               <span className="mt-1 text-body text-on-surface-variant">{spec.label} · up to 20 MB</span>
             </button>
           </Card>
@@ -134,7 +156,11 @@ export function MediaAnalyzer({ kind, analysingHints, intro }: { kind: "audio" |
           </div>
           {kind === "audio"
             ? <audio controls src={url} className="w-full" preload="metadata" />
-            : <video controls src={url} className="max-h-72 w-full rounded-md bg-black" preload="metadata" playsInline />}
+            : kind === "video"
+            ? <video controls src={url} className="max-h-72 w-full rounded-md bg-black" preload="metadata" playsInline />
+            : isPdf
+            ? <p className="rounded-md bg-surface-low px-4 py-6 text-center text-body text-on-surface-variant">PDF ready to check. The text and layout of its pages will be read.</p>
+            : <img src={url} alt="Selected image preview" className="max-h-80 w-full rounded-md bg-surface-low object-contain" />}
 
           {busy ? (
             <div className="mt-5" role="status" aria-live="polite">
@@ -156,7 +182,7 @@ export function MediaAnalyzer({ kind, analysingHints, intro }: { kind: "audio" |
             </div>
           ) : (
             <Button full size="lg" className="mt-5" icon={<Sparkles className="size-5" />} onClick={analyse} disabled={!backend.aiAvailable}>
-              {kind === "audio" ? "Verify Audio" : "Check Video"}
+              {ACTION[kind]}
             </Button>
           )}
           {!busy && (
@@ -191,7 +217,8 @@ export function MediaAnalyzer({ kind, analysingHints, intro }: { kind: "audio" |
             const p = await backend.preferences.update({ media_consent_at: new Date().toISOString() });
             setPrefs(p);
             setConsentOpen(false);
-            setTimeout(() => inputRef.current?.click(), 50);
+            if (pendingRef.current) { onFile(pendingRef.current); pendingRef.current = null; }
+            else setTimeout(() => inputRef.current?.click(), 50);
           } catch (e) {
             toast(e instanceof Error ? e.message : "Could not save consent", "error");
           }
