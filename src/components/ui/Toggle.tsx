@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useSlidingGlass } from "../../hooks/useSlidingGlass";
+import { useId, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 export function Toggle({ label, description, checked, onChange, disabled, icon }: {
@@ -24,27 +25,16 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number }[]; label: string;
 }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));
-  const thumbRef = useRef<HTMLSpanElement>(null);
-  const prev = useRef(index);
-  useLayoutEffect(() => {
-    if (prev.current === index) return;
-    prev.current = index;
-    if (!thumbRef.current?.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    thumbRef.current.animate(
-      [{ transform: "scale(1,1)" }, { transform: "scale(1.12,0.86)", offset: 0.35 }, { transform: "scale(0.97,1.04)", offset: 0.7 }, { transform: "scale(1,1)" }],
-      { duration: 520, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
-  }, [index]);
+  const { ref, pillRef, handlers, under } = useSlidingGlass<HTMLDivElement>(index, (i) => onChange(options[i].value),
+    "bg-white/85 shadow-[inset_1.5px_1.5px_0_-0.5px_white,0_0_0_0.5px_rgb(0_20_80/0.1),0_4px_14px_rgb(0_40_142/0.16)]");
+  const lit = under === null ? value : options[under]?.value;
   return (
-    <div role="tablist" aria-label={label} data-liquid="bar" className="glass relative flex rounded-full p-1">
-      <span aria-hidden className="pointer-events-none absolute inset-y-1 left-1 transition-transform duration-500 ease-[var(--ease-spring)]"
-        style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${index * 100}%)` }}>
-        <span ref={thumbRef} className="block h-full w-full rounded-full bg-white/85 shadow-[inset_1.5px_1.5px_0_-0.5px_white,0_0_0_0.5px_rgb(0_20_80/0.1),0_4px_14px_rgb(0_40_142/0.16)]" />
-      </span>
-      {options.map((o) => (
-        <button key={o.value} role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
-          className={cn("relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-label-lg transition-colors duration-300 [-webkit-tap-highlight-color:transparent]",
-            value === o.value ? "text-primary" : "text-on-surface")}>
+    <div role="tablist" aria-label={label} data-liquid="bar" className="glass relative flex touch-pan-y select-none rounded-full p-1" ref={ref} {...handlers}>
+      <span aria-hidden ref={(el) => { pillRef.current = el; }} className="pointer-events-none absolute left-0 top-0 rounded-full opacity-0 bg-white/85 shadow-[inset_1.5px_1.5px_0_-0.5px_white,0_0_0_0.5px_rgb(0_20_80/0.1),0_4px_14px_rgb(0_40_142/0.16)]" />
+      {options.map((o, i) => (
+        <button key={o.value} data-slide role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
+          className={cn("relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full text-label-lg transition-[color,scale] duration-300 [-webkit-tap-highlight-color:transparent]",
+            lit === o.value ? "text-primary" : "text-on-surface", under === i && "scale-110")}>
           {o.label}
           {o.count ? <span className="rounded-full bg-error px-1.5 text-[10px] font-bold text-white tabular">{o.count}</span> : null}
         </button>
