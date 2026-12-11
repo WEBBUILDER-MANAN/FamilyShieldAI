@@ -1,0 +1,13 @@
+insert into auth.users values ('aaaaaaaa-0000-4000-8000-000000000001','a@x.in','{}'),('bbbbbbbb-0000-4000-8000-000000000002','b@x.in','{}');
+insert into family_groups (id,name,owner_id) values ('11111111-0000-4000-8000-000000000001','T','aaaaaaaa-0000-4000-8000-000000000001');
+insert into family_members (group_id,user_id,role) values ('11111111-0000-4000-8000-000000000001','aaaaaaaa-0000-4000-8000-000000000001','owner'),('11111111-0000-4000-8000-000000000001','bbbbbbbb-0000-4000-8000-000000000002','member') on conflict do nothing;
+set request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-000000000001"}';
+set role authenticated;
+select create_meeting('M','', now()+interval '2 minutes', 15);
+select request_checkin('bbbbbbbb-0000-4000-8000-000000000002');
+set request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-000000000002"}';
+select confirm_safe(id) from safety_checkins;
+reset role;
+select send_meeting_reminders(); select send_meeting_reminders();
+do $$ begin assert (select count(*) from alerts where title='Family meeting reminder')=2; assert (select status from safety_checkins)='safe'; end $$;
+select 'SCHEDULE TESTS PASSED';

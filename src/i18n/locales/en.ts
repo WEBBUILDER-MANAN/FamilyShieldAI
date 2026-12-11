@@ -28,7 +28,7 @@ const en = {
   "common.speak": "Speak", "common.listening": "Listening… tap to stop", "common.transcribing": "Writing down what you said…",
   "common.checkAnother": "Check another", "common.openReport": "Open report", "common.paste": "Paste", "common.clear": "Clear",
   "common.tryAgain": "Try again", "common.thinking": "Thinking…", "common.send": "Send",
-  "common.aiOffDemo": "AI features are off in demo mode. We never show made-up results.",
+  "common.aiOffDemo": "AI features are unavailable. Basic safety checks may still work.",
   "common.noVoice": "This phone has no voice for this language. Install it in Android Settings → Text-to-speech, or read the text.",
   "sg.title": "ScamGuard AI", "sg.subtitle": "Paste, share or speak a suspicious SMS, WhatsApp, e-mail or job offer.",
   "sg.placeholder": "Paste the message here…", "sg.scan": "Scan Message", "sg.from": "Where did it come from? (optional)",

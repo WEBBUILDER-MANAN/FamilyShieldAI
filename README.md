@@ -23,12 +23,9 @@ Requires **Node 24+** (Capacitor CLI 9).
 
 ```bash
 npm install
-npm run dev          # http://localhost:5173 — runs in Demo mode until Supabase is configured
+npm run dev          # http://localhost:5173 — requires Supabase configuration
 npm test             # unit tests (AI-rule normaliser, file validation, pattern check)
 ```
-
-### Demo mode vs. live mode
-Without Supabase credentials the app runs in **Demo mode**, announced by a banner on every screen. Data stays on the device, simulated family members are labelled "(demo)", and **AI analysis is disabled — it is never faked**. ScamGuard falls back to a clearly-labelled *offline keyword check (not AI)*. Set `VITE_FORCE_DEMO=true` to force demo mode for an offline stage demo.
 
 ## Connect Supabase + Gemini (live mode)
 
@@ -149,6 +146,12 @@ Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, P
 | Front-end unit tests | `npm test` |
 | Gemini + FCM helpers (stubbed fetch) | `npm run test:functions` (needs Deno) |
 | Database RLS / RPC security | `psql -f supabase/tests/00_supabase_stub.sql -f supabase/migrations/*.sql -f supabase/tests/rls_test.sql` on an empty database |
+
+### Feature testing guides
+
+- Android and browser push permission, test notifications and delivery: [docs/PUSH_TESTING.md](docs/PUSH_TESTING.md)
+- Meeting participant selection and response editing are available in **Meeting Shield → Edit participants**.
+- Notification categories and device permission are available in **Profile & settings → Notification settings**.
 
 ## Honest limitations
 AI output can be wrong; deepfake and voice-clone detection cannot be guaranteed and the app says so on every result. The Circuit Breaker is a demonstration simulator and does not connect to, pause or block any bank or UPI transaction. Push notifications need a Firebase project (see above); without it alerts arrive in-app in real time only. Delivery timing on some phones depends on the manufacturer's battery optimisation. Call Shield only knows numbers that people have reported and cannot identify a new scam number on its first call; scammers also spoof numbers. Meeting Shield adds 15–30 seconds of delay and can miss a scam or flag an honest meeting. Link Check cannot open the website or see a UPI account; a clean result is not proof of safety, and domain age is only available where the registry publishes RDAP. App Safety is not antivirus and sees only launcher apps, accessibility services and device admins. Translations for the 13 Beta languages were not reviewed by native speakers, and some detailed screens are still in English. Reading aloud depends on the voices installed on the phone (Kashmiri, Konkani and sometimes Odia or Assamese often have none). Speech-to-text and translation need the online service.

@@ -134,7 +134,7 @@ function InviteSheet({ open, onClose, onCreated }: { open: boolean; onClose: () 
             <option value="guardian">Guardian</option>
             <option value="member">Member</option>
           </Select>
-          <Toggle label="Can approve payments" description="They can approve or stop Circuit Breaker requests." checked={canApprove} onChange={setCanApprove} />
+          <Toggle label="Can approve payments" description="Receives and decides payment approval requests." checked={canApprove} onChange={setCanApprove} />
           <Button type="submit" full size="lg" loading={busy} icon={<UserPlus className="size-5" />}>Create invitation</Button>
         </form>
       )}
@@ -178,7 +178,7 @@ function MemberSheet({ member, family, onClose, onChanged }: { member: FamilyMem
                 <option value="member">Member</option>
               </Select>
             )}
-            <Toggle label="Can approve payments" description="Receives and decides Circuit Breaker requests." checked={canApprove} onChange={setCanApprove} />
+            <Toggle label="Can approve payments" description="Receives and decides payment approval requests." checked={canApprove} onChange={setCanApprove} />
             <Button full loading={busy} onClick={() => void run(() => backend.family.updateMember(member.id, { relationship, role, canApprove }), "Member updated").then((ok) => ok && (onChanged(), onClose()))}>Save changes</Button>
             {member.role !== "owner" && (
               <Button variant="ghost" full className="text-error" icon={<Trash2 className="size-4" />}

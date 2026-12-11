@@ -23,4 +23,4 @@ export const PRESSURE_FLAGS: { id: string; label: string }[] = [
   { id: "remote_app", label: "They asked me to install an app or share my screen" },
 ];
 
-export const SIMULATION_NOTE = "Demonstration simulator: no bank, UPI or real payment is connected, paused or blocked.";
+export const PAYMENT_APPROVAL_NOTE = "FamilyShield does not connect to, make or block real payments. A family approver must review this request before you continue.";

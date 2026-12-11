@@ -148,7 +148,7 @@ export default function ScamGuard() {
         {tab === "history" ? <ScanHistory /> : (
           <div className="flex flex-col gap-4">
             {!backend.aiAvailable && (
-              <InlineNotice tone="warning" icon={<Sparkles className="size-4" />}>AI analysis is off in demo mode. You'll get an offline keyword check instead — never a made-up AI result.</InlineNotice>
+              <InlineNotice tone="warning" icon={<Sparkles className="size-4" />}>AI analysis is unavailable. You'll get an offline keyword check instead.</InlineNotice>
             )}
             {backend.aiAvailable && !online && (
               <InlineNotice tone="warning" icon={<WifiOff className="size-4" />}>You're offline. We'll run a basic keyword check now; re-check with AI when connected.</InlineNotice>

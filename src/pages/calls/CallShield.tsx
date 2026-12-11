@@ -141,8 +141,7 @@ export default function CallShieldPage() {
         <Card className="flex gap-3">
           <PhoneIncoming className="mt-0.5 size-5 shrink-0 text-primary" />
           <p className="text-body text-on-surface-variant">
-            {backend.mode === "demo" ? "Call Shield needs the FamilyShield cloud, so it is off in demo mode." :
-              "Call warnings work in the FamilyShield Android app (Android 10 or newer). Here you can still report scam numbers so your family's phones warn them."}
+            Call warnings work in the FamilyShield Android app (Android 10 or newer). Here you can still report scam numbers so your family's phones warn them.
           </p>
         </Card>
       ) : !status ? <ListSkeleton rows={2} /> : !status.supported ? (

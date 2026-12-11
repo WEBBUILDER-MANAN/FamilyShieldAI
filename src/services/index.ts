@@ -1,14 +1,12 @@
 import { supabase, supabaseConfigured } from "../lib/supabase";
-import { createDemoBackend } from "./demoBackend";
 import { createSupabaseBackend } from "./supabaseBackend";
 import type { Backend } from "./backend";
 
-/**
- * Supabase when configured (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY), otherwise the labelled on-device demo.
- * Setting VITE_FORCE_DEMO=true forces demo mode (e.g. an offline stage demo).
- */
-const forceDemo = import.meta.env.VITE_FORCE_DEMO === "true";
+/** FamilyShield runs only with the configured Supabase family and alert service. */
+if (!supabaseConfigured || !supabase) {
+  throw new Error("FamilyShield cloud configuration is missing. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.");
+}
 
-export const backend: Backend = supabaseConfigured && !forceDemo ? createSupabaseBackend(supabase!) : createDemoBackend();
+export const backend: Backend = createSupabaseBackend(supabase);
 export { BackendError } from "./backend";
 export type { Backend, MediaKind, AnalysisStage } from "./backend";

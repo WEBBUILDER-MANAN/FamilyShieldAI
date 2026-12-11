@@ -94,7 +94,7 @@ export const ARTICLES: Article[] = [
           "Nobody official will ask you to keep a call secret from your family.",
           "Don't install apps (AnyDesk, TeamViewer, APK files) because a caller asks.",
           "Don't click links in unexpected SMS or WhatsApp messages.",
-          "Pause before any large or urgent payment. Use the Family Circuit Breaker.",
+          "Pause before any large or urgent payment. Use Family payment approval.",
           "Agree on a family code word to verify emergency calls.",
           "Keep your social media private; scammers use posted voice and video.",
           "If something feels wrong, it probably is. It's always OK to say ‘I'll call you back’.",
@@ -181,7 +181,7 @@ export const ARTICLES: Article[] = [
         heading: "Agree on a plan together",
         steps: [
           "Pick a family code word for emergencies.",
-          "Agree that any payment above an amount you choose will go through the Circuit Breaker.",
+          "Agree that any payment above an amount you choose will go through payment approval.",
           "Save 1930 and your number as emergency contacts.",
           "Practise saying: “I'll call my son/daughter first and call you back.”",
         ],

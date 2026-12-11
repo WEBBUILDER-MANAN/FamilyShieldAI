@@ -7,10 +7,11 @@ import {
 } from "lucide-react";
 import { backend } from "../../services";
 import { useAuth } from "../../hooks/useAuth";
+import { useAsync } from "../../hooks/useAsync";
 import { useToast } from "../../hooks/useToast";
 import { refreshUnreadAlerts } from "../../hooks/useUnreadAlerts";
 import { MAX_SESSION_MS, MeetingCapture, meetingSupport } from "../../lib/meetingCapture";
-import type { AnalysisResult, Indicator } from "../../types";
+import type { AnalysisResult, Indicator, FamilyMember } from "../../types";
 import { Page, PageHeader } from "../../components/layout/PageHeader";
 import { RiskMeter, RISK_META } from "../../components/Risk";
 import { Badge } from "../../components/ui/Badge";
@@ -75,10 +76,52 @@ function MiniStatus({ result, elapsed, analysing, onAlert, alerted }: {
   );
 }
 
+function ParticipantsSheet({ open, onClose, members, selected, onSelected, responses, onResponse }: {
+  open: boolean;
+  onClose: () => void;
+  members: FamilyMember[];
+  selected: string[];
+  onSelected: (ids: string[]) => void;
+  responses: Record<string, "pending" | "accepted" | "declined">;
+  onResponse: (id: string, response: "pending" | "accepted" | "declined") => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Meeting participants">
+      <div className="flex flex-col gap-3 pb-2">
+        {members.length === 0 ? (
+          <Card className="text-body text-on-surface-variant">Invite or add family members to choose them as participants.</Card>
+        ) : members.map((member) => {
+          const included = selected.includes(member.user_id);
+          const response = responses[member.user_id] ?? "pending";
+          return (
+            <Card key={member.user_id} className="flex flex-col gap-3">
+              <label className="flex cursor-pointer items-center gap-3">
+                <input type="checkbox" checked={included} onChange={() => onSelected(included ? selected.filter((id) => id !== member.user_id) : [...selected, member.user_id])} className="size-5 accent-[#2547BD]" />
+                <span className="flex-1"><span className="block text-title">{member.full_name}</span><span className="block text-body text-on-surface-variant">{member.relationship || "Family member"}</span></span>
+              </label>
+              {included && (
+                <div className="grid grid-cols-3 gap-2">
+                  {(["pending", "accepted", "declined"] as const).map((value) => (
+                    <button key={value} type="button" onClick={() => onResponse(member.user_id, value)} className={`rounded-full px-2 py-2 text-label ${response === value ? (value === "declined" ? "bg-error-container text-on-error-container" : value === "accepted" ? "bg-success-container text-success" : "bg-primary-soft text-primary") : "bg-surface-container text-on-surface-variant"}`}>
+                      {value === "pending" ? "Pending" : value === "accepted" ? "Accept" : "Decline"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Card>
+          );
+        })}
+        <Button full size="lg" onClick={onClose}>Save participants</Button>
+      </div>
+    </Sheet>
+  );
+}
+
 export default function MeetingShield() {
-  const { prefs } = useAuth();
+  const { prefs, user } = useAuth();
   const toast = useToast();
   const support = meetingSupport();
+  const fam = useAsync(() => backend.family.get(), []);
   const [phase, setPhase] = useState<Phase>("idle");
   const [consent, setConsent] = useState(false);
   const [title, setTitle] = useState("");
@@ -93,6 +136,10 @@ export default function MeetingShield() {
   const [pip, setPip] = useState<Window | null>(null);
   const [alerted, setAlerted] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
+
+  const [participantSheet, setParticipantSheet] = useState(false);
+  const [participantIds, setParticipantIds] = useState<string[]>([]);
+  const [participantResponses, setParticipantResponses] = useState<Record<string, "pending" | "accepted" | "declined">>({});
 
   const capture = useRef<MeetingCapture | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -262,6 +309,20 @@ export default function MeetingShield() {
 
   const shown = result ?? peak;
 
+  // Restore participant choices from local storage
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("fs.meeting.participants") ?? "null") as { ids?: string[]; responses?: Record<string, "pending" | "accepted" | "declined"> } | null;
+      if (saved?.ids) setParticipantIds(saved.ids);
+      if (saved?.responses) setParticipantResponses(saved.responses);
+    } catch { /* Ignore invalid local preferences. */ }
+  }, []);
+
+  // Persist participant choices to local storage
+  useEffect(() => {
+    localStorage.setItem("fs.meeting.participants", JSON.stringify({ ids: participantIds, responses: participantResponses }));
+  }, [participantIds, participantResponses]);
+
   if (!support.ok) {
     return (
       <Page>
@@ -269,7 +330,8 @@ export default function MeetingShield() {
         <Card className="flex flex-col gap-3">
           <div className="flex gap-3"><Laptop className="mt-0.5 size-5 shrink-0 text-primary" />
             <p className="text-body text-on-surface-variant">
-              {support.reason === "browser" ? "This browser can't share a meeting for analysis. Please use Chrome or Microsoft Edge on a computer." :
+              {support.reason === "browser" ?
+                "This browser can't share a meeting for analysis. Please use Chrome or Microsoft Edge on a computer." :
                 <>Meeting Shield works on a <strong className="text-on-surface">computer</strong>, in Chrome or Edge. Open <strong className="text-on-surface">familyshieldai.netlify.app</strong> on your PC, sign in, and choose Meeting Shield.</>}
             </p></div>
           <div className="flex gap-3"><Info className="mt-0.5 size-5 shrink-0 text-warning" />
@@ -283,10 +345,6 @@ export default function MeetingShield() {
     <Page>
       <PageHeader title="Meeting Shield" subtitle="Live scam check for Google Meet, Zoom and Webex." back />
 
-      {backend.mode === "demo" && (
-        <div className="mb-4"><InlineNotice tone="warning" icon={<Info className="size-4" />}>Live AI analysis needs the FamilyShield cloud and is off in demo mode.</InlineNotice></div>
-      )}
-
       {phase === "idle" && (
         <>
           <Card className="flex flex-col gap-4">
@@ -298,7 +356,15 @@ export default function MeetingShield() {
               </div>
             </div>
             <Input label="Meeting name (optional)" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Call from “Mumbai Police”" />
-            <Button full size="lg" disabled={backend.mode === "demo"} icon={<MonitorUp className="size-5" />} onClick={() => setConsent(true)}>Start Meeting Shield</Button>
+            <div className="flex items-center gap-3 rounded-md bg-surface-low p-3">
+              <Users className="size-5 shrink-0 text-primary" />
+              <div className="min-w-0 flex-1">
+                <p className="text-title">Participants</p>
+                <p className="truncate text-body text-on-surface-variant">{participantIds.length ? `${participantIds.length} selected · ${participantIds.filter((id) => participantResponses[id] === "accepted").length} accepted` : "No family participants selected"}</p>
+              </div>
+              <Button size="sm" variant="tonal" onClick={() => setParticipantSheet(true)}>Edit</Button>
+            </div>
+            <Button full size="lg" icon={<MonitorUp className="size-5" />} onClick={() => setConsent(true)}>Start Meeting Shield</Button>
           </Card>
           <SectionHeader title="How to share" />
           <Card className="flex flex-col gap-3 text-body text-on-surface-variant">
@@ -391,6 +457,15 @@ export default function MeetingShield() {
       ) as ReactNode}
 
       <ConsentSheet open={consent} onClose={() => setConsent(false)} onAccept={() => void start()} />
+      <ParticipantsSheet
+        open={participantSheet}
+        onClose={() => setParticipantSheet(false)}
+        members={(fam.data?.members ?? []).filter((member) => member.user_id !== user?.id)}
+        selected={participantIds}
+        onSelected={setParticipantIds}
+        responses={participantResponses}
+        onResponse={(id, response) => setParticipantResponses((current) => ({ ...current, [id]: response }))}
+      />
     </Page>
   );
 }

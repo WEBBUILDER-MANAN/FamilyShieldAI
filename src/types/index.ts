@@ -135,7 +135,7 @@ export interface TrustedContact {
   is_emergency_contact: boolean;
 }
 
-export type AlertKind = "scam_warning" | "family_alert" | "emergency" | "circuit_breaker" | "system";
+export type AlertKind = "scam_warning" | "family_alert" | "emergency" | "circuit_breaker" | "system" | "payment" | "meeting" | "checkin";
 export type AlertSeverity = "info" | "low" | "medium" | "high";
 
 export interface Alert {

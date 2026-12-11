@@ -17,9 +17,9 @@ const ScamGuard = lazy(() => import("./pages/scamguard/ScamGuard"));
 const VoiceShield = lazy(() => import("./pages/voiceshield/VoiceShield"));
 const Deepfake = lazy(() => import("./pages/deepfake/Deepfake"));
 const Family = lazy(() => import("./pages/family/Family"));
-const CircuitList = lazy(() => import("./pages/circuit-breaker/CircuitList"));
-const CircuitNew = lazy(() => import("./pages/circuit-breaker/CircuitNew"));
-const CircuitDetail = lazy(() => import("./pages/circuit-breaker/CircuitDetail"));
+const Payments = lazy(() => import("./pages/payments/Payments"));
+const PhoneAlerts = lazy(() => import("./pages/payments/PhoneAlerts"));
+const Schedule = lazy(() => import("./pages/payments/Schedule"));
 const Alerts = lazy(() => import("./pages/alerts/Alerts"));
 const AlertDetail = lazy(() => import("./pages/alerts/AlertDetail"));
 const Learn = lazy(() => import("./pages/intelligence/Learn"));
@@ -27,6 +27,7 @@ const Article = lazy(() => import("./pages/intelligence/Article"));
 const History = lazy(() => import("./pages/history/History"));
 const ScanDetail = lazy(() => import("./pages/history/ScanDetail"));
 const Settings = lazy(() => import("./pages/settings/Settings"));
+const NotificationSettings = lazy(() => import("./pages/settings/NotificationSettings"));
 const CallShield = lazy(() => import("./pages/calls/CallShield"));
 const MeetingShield = lazy(() => import("./pages/meeting/MeetingShield"));
 const PhotoCheck = lazy(() => import("./pages/photo/PhotoCheck"));
@@ -83,9 +84,9 @@ export default function App() {
                   <Route path="/assistant" element={<Assistant />} />
                   <Route path="/apps" element={<AppSafety />} />
                   <Route path="/family" element={<Family />} />
-                  <Route path="/circuit" element={<CircuitList />} />
-                  <Route path="/circuit/new" element={<CircuitNew />} />
-                  <Route path="/circuit/:id" element={<CircuitDetail />} />
+                  <Route path="/payments" element={<Payments />} />
+                  <Route path="/phone-alerts" element={<PhoneAlerts />} />
+                  <Route path="/schedule" element={<Schedule />} />
                   <Route path="/alerts" element={<Alerts />} />
                   <Route path="/alerts/:id" element={<AlertDetail />} />
                   <Route path="/learn" element={<Learn />} />
@@ -93,6 +94,7 @@ export default function App() {
                   <Route path="/history" element={<History />} />
                   <Route path="/history/:id" element={<ScanDetail />} />
                   <Route path="/settings" element={<Settings />} />
+                  <Route path="/notifications" element={<NotificationSettings />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

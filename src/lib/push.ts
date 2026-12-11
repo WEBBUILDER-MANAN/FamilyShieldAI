@@ -11,7 +11,7 @@ import { PUSH_TOKEN_KEY } from "../services/backend";
 declare const __PUSH_CONFIGURED__: boolean;
 const OPT_OUT_KEY = "fs.push.optout";
 
-export type PushUnavailable = "web" | "demo" | "not_configured";
+export type PushUnavailable = "web" | "not_configured";
 export interface PushState {
   unavailable: PushUnavailable | null;
   permission: "granted" | "denied" | "prompt" | "unknown";
@@ -21,7 +21,6 @@ export interface PushState {
 }
 
 const unavailable: PushUnavailable | null = !Capacitor.isNativePlatform() ? "web"
-  : backend.mode === "demo" ? "demo"
   : !__PUSH_CONFIGURED__ ? "not_configured" : null;
 
 let state: PushState = { unavailable, permission: "unknown", enabled: false, busy: false, error: null };
@@ -30,6 +29,26 @@ const set = (patch: Partial<PushState>) => { state = { ...state, ...patch }; sub
 
 export function usePush(): PushState {
   return useSyncExternalStore((cb) => (subs.add(cb), () => subs.delete(cb)), () => state);
+}
+
+export function normalizeNotificationPermission(permission: NotificationPermission | "default" | "granted" | "denied"): PushState["permission"] {
+  return permission === "granted" || permission === "denied" ? permission : "prompt";
+}
+
+export async function enableBrowserNotifications(): Promise<boolean> {
+  if (!("Notification" in window)) return false;
+  const permission = await Notification.requestPermission();
+  set({ permission: normalizeNotificationPermission(permission), enabled: permission === "granted", busy: false });
+  return permission === "granted";
+}
+
+export function showBrowserTestNotification(): boolean {
+  if (!("Notification" in window) || Notification.permission !== "granted") return false;
+  new Notification("FamilyShield test notification", {
+    body: "Notifications are enabled for this browser.",
+    tag: "familyshield-test",
+  });
+  return true;
 }
 
 const plugin = async () => (await import("@capacitor/push-notifications")).PushNotifications;
@@ -67,6 +86,12 @@ async function setUpOnce() {
 export async function initPush(opts: { navigate: (path: string) => void; onForeground: () => void }) {
   navigateTo = opts.navigate;
   onForeground = opts.onForeground;
+  if (state.unavailable === "web") {
+    if (typeof Notification !== "undefined") {
+      set({ permission: normalizeNotificationPermission(Notification.permission), enabled: Notification.permission === "granted" });
+    }
+    return;
+  }
   if (state.unavailable) return;
   await setUpOnce();
   const P = await plugin();

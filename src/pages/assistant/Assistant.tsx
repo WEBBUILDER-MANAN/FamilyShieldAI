@@ -84,7 +84,7 @@ export default function Assistant() {
 
       {!backend.aiAvailable && (
         <InlineNotice tone="warning" icon={<Bot className="size-4" />}>
-          <strong>The assistant is off in demo mode.</strong> It needs the online FamilyShield service. We never show made-up answers.
+          <strong>The assistant is unavailable.</strong> It needs a connection to the FamilyShield service. We never show made-up answers.
         </InlineNotice>
       )}
 

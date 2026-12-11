@@ -4,7 +4,7 @@ import type {
   NewCircuitRequest, Preferences, Profile, ScanRecord, SessionUser, TrustedContact,
 } from "../types";
 
-export type BackendMode = "supabase" | "demo";
+export type BackendMode = "supabase";
 
 export type MessageSource = "sms" | "whatsapp" | "email" | "job" | "social";
 export type MediaKind = "audio" | "video" | "photo" | "screenshot" | "document";
@@ -13,7 +13,6 @@ export type AnalysisStage = "uploading" | "analysing" | "saving";
 /**
  * The only surface screens use for data. Two implementations:
  *  - supabaseBackend: production (Supabase Auth/DB/Storage/Edge Functions, Gemini server-side)
- *  - demoBackend: on-device, explicitly labelled demonstration. It never fabricates AI output.
  */
 export interface Backend {
   mode: BackendMode;

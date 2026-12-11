@@ -1,8 +1,7 @@
 import { useEffect } from "react";
 import { initShareReceiver } from "../../lib/appSafety";
 import { Outlet, useNavigate } from "react-router-dom";
-import { Bell, BookOpen, Home, MessageSquareWarning, Users, FlaskConical, WifiOff } from "lucide-react";
-import { backend } from "../../services";
+import { Bell, BookOpen, Home, MessageSquareWarning, Users, WifiOff, HandCoins } from "lucide-react";
 import { useOnline } from "../../hooks/useAsync";
 import { refreshUnreadAlerts, useUnreadAlerts } from "../../hooks/useUnreadAlerts";
 import { initPush } from "../../lib/push";
@@ -15,6 +14,7 @@ const tabs = () => [
   { to: "/family", label: t("nav.family"), Icon: Users },
   { to: "/alerts", label: t("nav.alerts"), Icon: Bell },
   { to: "/learn", label: t("nav.learn"), Icon: BookOpen },
+  { to: "/payments", label: "Payments", Icon: HandCoins },
 ];
 const action = () => ({ to: "/scamguard", label: t("nav.check"), Icon: MessageSquareWarning });
 
@@ -22,12 +22,6 @@ export function StatusBanners() {
   const online = useOnline();
   return (
     <>
-      {backend.mode === "demo" && (
-        <div className="flex items-center justify-center gap-2 bg-warning-container px-4 pb-1.5 pt-[max(env(safe-area-inset-top),6px)] text-label text-on-warning-container">
-          <FlaskConical className="size-3.5" strokeWidth={2} />
-          {t("banner.demo")}
-        </div>
-      )}
       {!online && (
         <div role="status" className="flex items-center justify-center gap-2 bg-inverse-surface px-4 py-1.5 text-label text-white">
           <WifiOff className="size-3.5" /> {t("banner.offline")}

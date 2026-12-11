@@ -119,7 +119,7 @@ export function MediaAnalyzer({ kind, analysingHints, intro, initialFile }: {
     <div className="flex flex-col gap-4">
       {!backend.aiAvailable && (
         <InlineNotice tone="warning" icon={<Sparkles className="size-4" />}>
-          <strong>AI analysis is off in demo mode.</strong> You can preview files here, but results require the online FamilyShield service. We never show made-up results.
+          <strong>AI analysis is unavailable.</strong> You can preview files here, but results require a connection to the FamilyShield service.
         </InlineNotice>
       )}
 

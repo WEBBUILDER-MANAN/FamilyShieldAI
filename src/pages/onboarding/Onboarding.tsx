@@ -26,7 +26,7 @@ const SLIDES: { hero: ReactNode; title: string; body: string; points?: ReactNode
       <ul className="flex flex-col gap-3">
         <Point icon={<BadgeAlert className="size-5" />} title="ScamGuard AI" body="Paste any SMS or WhatsApp message for an explained risk check." />
         <Point icon={<FileAudio className="size-5" />} title="VoiceShield & Deepfake Detector" body="Analyse recordings and videos you choose to share." tone="teal" />
-        <Point icon={<Users className="size-5" />} title="Family Circuit Breaker" body="A trusted family member reviews big, pressured payments." />
+        <Point icon={<Users className="size-5" />} title="Family payment approval" body="A trusted family member reviews big, pressured payments." />
       </ul>
     ),
   },

@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Bell, Database, FileClock, HandCoins, Info, KeyRound, LogOut, Pencil, Share2, ShieldAlert, ShieldCheck,
-  Text, Trash2, Users, Video, UserX, History, BellRing, Languages,
+  HandCoins, Info, KeyRound, LogOut, Pencil, Share2, ShieldAlert, ShieldCheck,
+  Text, Trash2, Users, Video, UserX, History, BellRing, Languages, FileClock, Database,
 } from "lucide-react";
 import { backend } from "../../services";
 import { useAuth } from "../../hooks/useAuth";
@@ -20,14 +20,12 @@ import { Sheet } from "../../components/ui/Sheet";
 import { Toggle } from "../../components/ui/Toggle";
 import { InlineNotice } from "../../components/ui/States";
 import { passwordProblem } from "../auth/AuthLayout";
-import { disablePush, enablePush, usePush, type PushState } from "../../lib/push";
+import { usePush, type PushState } from "../../lib/push";
 import { LanguageSheet } from "../../components/LanguageSheet";
 import { LANGUAGES, REVIEWED, t as tr, useLanguage } from "../../i18n";
 
 function pushNote(p: PushState): string {
   if (p.unavailable === "web") return "Available in the FamilyShield Android app.";
-  if (p.unavailable === "demo") return "Not available in demo mode.";
-  if (p.unavailable === "not_configured") return "This build of the app was made without notification support.";
   if (p.error) return p.error;
   if (p.permission === "denied") return "Blocked in Android settings. Open Settings → Apps → FamilyShield AI → Notifications to allow them.";
   return p.enabled ? "On for this phone. Content is hidden on the lock screen." : "Family emergencies and approvals reach you even when FamilyShield is closed.";
@@ -183,21 +181,18 @@ export default function Settings() {
       <Group title="Family">
         <ListGroup>
           <ListRow to="/family" leading={<IconTile tone="teal"><Users className="size-5" /></IconTile>} title="Family Network" subtitle="Members, invitations and trusted contacts" />
-          <ListRow to="/circuit" leading={<IconTile tone="warning"><HandCoins className="size-5" /></IconTile>} title="Circuit Breaker" subtitle="Approval requests and decisions" />
+          <ListRow to="/payments" leading={<IconTile tone="warning"><HandCoins className="size-5" /></IconTile>} title="Payment Guardian" subtitle="Approval requests and decisions" />
+          <ListRow to="/phone-alerts" leading={<IconTile tone="warning"><Users className="size-5" /></IconTile>} title="Phone Alerts" />
+          <ListRow to="/schedule" leading={<IconTile tone="teal"><Users className="size-5" /></IconTile>} title="Meetings &amp; Check-ins" />
           <div className="px-4"><Toggle icon={<Share2 className="size-5" />} label="Let me alert family about scams" description="Shows “Alert my family” on high-risk results." {...t("share_high_risk_with_family")} /></div>
         </ListGroup>
       </Group>
 
       <Group title="Notifications">
-        <ListGroup className="px-4">
-          <Toggle icon={<BellRing className="size-5" />} label="Notifications when app is closed" description={pushNote(push)}
-            checked={push.enabled} disabled={Boolean(push.unavailable) || push.busy}
-            onChange={(v) => void (v ? enablePush() : disablePush())} />
-          <Toggle icon={<ShieldAlert className="size-5" />} label="Scam warnings" description="Log high-risk scan results in Alert Centre." {...t("notify_scam_alerts")} />
-          <Toggle icon={<Bell className="size-5" />} label="Family alerts" description="Updates when family members share warnings. Emergency alerts always come through." {...t("notify_family_alerts")} />
-          <Toggle icon={<HandCoins className="size-5" />} label="Approval decisions" description="When your Circuit Breaker requests are approved or rejected. Requests needing your approval always come through." {...t("notify_circuit_breaker")} />
+        <ListGroup>
+          <ListRow to="/notifications" leading={<IconTile tone="primary"><BellRing className="size-5" /></IconTile>}
+            title="Notification settings" subtitle={pushNote(push)} />
         </ListGroup>
-        <p className="mt-2 px-1 text-label text-on-surface-variant">The switches below choose which alerts you get, both in the app and as notifications.</p>
       </Group>
 
       <Group title="Privacy & data">
@@ -236,9 +231,7 @@ export default function Settings() {
       </Group>
 
       <div className="mt-8 flex flex-col items-center gap-2 text-center">
-        <Badge tone={backend.mode === "demo" ? "warning" : "teal"} icon={<Info className="size-3.5" />}>
-          {backend.mode === "demo" ? "Demo mode · on-device data" : "Connected to FamilyShield cloud"}
-        </Badge>
+        <Badge tone="teal" icon={<Info className="size-3.5" />}>Connected to FamilyShield cloud</Badge>
         <p className="text-label text-outline">FamilyShield AI v1.0.0 · INNOTECH 2026 prototype</p>
         <p className="max-w-xs text-label-sm text-outline">AI-assisted guidance, not a guarantee. FamilyShield does not connect to banks or block real payments.</p>
       </div>

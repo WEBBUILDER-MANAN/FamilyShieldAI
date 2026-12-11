@@ -9,7 +9,7 @@ import { backend } from "../../services";
 import { useAuth } from "../../hooks/useAuth";
 import { useAsync } from "../../hooks/useAsync";
 import { useUnreadAlerts } from "../../hooks/useUnreadAlerts";
-import { firstName, formatINR, greeting, relativeTime } from "../../lib/format";
+import { firstName, greeting, relativeTime } from "../../lib/format";
 import { Avatar } from "../../components/ui/Avatar";
 import { CountBadge } from "../../components/ui/Badge";
 import { Card, SectionHeader } from "../../components/ui/Card";
@@ -33,7 +33,7 @@ const checks = () => [
   { to: "/qr", label: t("tool.qr"), sub: t("tool.qrSub"), Icon: QrCode, tone: "bg-secondary-soft text-secondary" },
   { to: "/voiceshield", label: t("tool.voice"), sub: t("tool.voiceSub"), Icon: AudioLines, tone: "bg-secondary-soft text-secondary" },
   { to: "/deepfake", label: t("tool.video"), sub: t("tool.videoSub"), Icon: Clapperboard, tone: "bg-tertiary-container text-tertiary" },
-  { to: "/circuit", label: t("tool.payment"), sub: t("tool.paymentSub"), Icon: HandCoins, tone: "bg-warning-container text-warning" },
+  { to: "/payments", label: t("tool.payment"), sub: t("tool.paymentSub"), Icon: HandCoins, tone: "bg-warning-container text-warning" },
 ];
 const protect = () => [
   { to: "/calls", label: t("tool.calls"), sub: t("tool.callsSub"), Icon: PhoneIncoming, tone: "bg-error-container text-error" },
@@ -111,7 +111,7 @@ async function loadDashboard(userId: string) {
     unreadHigh: val(alerts, []).filter((a) => a.severity === "high" && !a.read_at).length,
     highRecent: val(scans, []).filter((s) => s.risk_level === "high" && Date.now() - new Date(s.created_at).getTime() < 7 * 86_400_000).length,
     scans: val(scans, []).slice(0, 3),
-    pendingForMe: val(requests, []).filter((r) => r.status === "pending" && (r.approver_id === userId || backend.mode === "demo")),
+    pendingForMe: val(requests, []).filter((r) => r.status === "pending" && r.approver_id === userId),
   };
 }
 
@@ -209,19 +209,6 @@ export default function Dashboard() {
 
       {loading && !data ? <Skeleton className="h-64 rounded-xl" /> : data && <HeroCard steps={steps} />}
 
-      {data && data.pendingForMe.length > 0 && (
-        <Link to={`/circuit/${data.pendingForMe[0].id}`} className="pressable mt-4 flex items-center gap-3 rounded-lg bg-warning-container p-4 text-on-warning-container shadow-card">
-          <span className="relative flex size-11 items-center justify-center rounded-[14px] bg-white/60">
-            <HandCoins className="size-5" />
-            <span className="absolute -right-1 -top-1 size-3 animate-ping rounded-full bg-warning" />
-          </span>
-          <div className="flex-1">
-            <p className="text-title">Approval needed · {formatINR(data.pendingForMe[0].amount)}</p>
-            <p className="text-body">{data.pendingForMe[0].requester_name} → {data.pendingForMe[0].payee_label}</p>
-          </div>
-          <ChevronRight className="size-5" />
-        </Link>
-      )}
 
       {data && (() => {
         const s = safetyScore({

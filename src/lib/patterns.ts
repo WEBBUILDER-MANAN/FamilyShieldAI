@@ -1,6 +1,6 @@
 /**
  * Offline keyword pattern check. This is NOT AI and produces no risk verdict.
- * It is shown only when the AI service is unavailable (offline / demo mode),
+ * It is shown only when the AI service is unavailable (offline),
  * labelled "Offline pattern check", so a user still gets basic guidance.
  */
 export interface PatternMatch {

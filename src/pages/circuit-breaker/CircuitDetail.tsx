@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { AlertTriangle, Check, FlaskConical, X } from "lucide-react";
+import { AlertTriangle, Check, ShieldCheck, X } from "lucide-react";
 import { backend } from "../../services";
 import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../hooks/useAuth";
@@ -11,7 +11,7 @@ import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { TextArea } from "../../components/ui/Field";
 import { EmptyState, ErrorState, InlineNotice, Skeleton } from "../../components/ui/States";
-import { PRESSURE_FLAGS, SIMULATION_NOTE, STATUS_META, StatusBadge } from "./meta";
+import { PAYMENT_APPROVAL_NOTE, PRESSURE_FLAGS, STATUS_META, StatusBadge } from "./meta";
 import { cn } from "../../lib/cn";
 
 const ACTION_LABEL = { created: "Request created", approved: "Approved", rejected: "Rejected", cancelled: "Cancelled" } as const;
@@ -30,8 +30,7 @@ export default function CircuitDetail() {
   if (!data) return <Page><PageHeader title="Request" back="/circuit" /><EmptyState icon={<X className="size-7" />} title="Request not found" body="It may have been removed, or you don't have access." /></Page>;
 
   const { request: r, history } = data;
-  const demo = backend.mode === "demo";
-  const isApprover = r.approver_id === user?.id || demo;
+  const isApprover = r.approver_id === user?.id;
   const isRequester = r.requester_id === user?.id;
   const pending = r.status === "pending";
   const meta = STATUS_META[r.status];
@@ -69,13 +68,11 @@ export default function CircuitDetail() {
             </ul>
           </div>
         )}
+        <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-label text-on-surface-variant"><ShieldCheck className="size-3.5 text-primary" /> {PAYMENT_APPROVAL_NOTE}</p>
       </Card>
-
-      <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-label text-warning"><FlaskConical className="size-3.5" /> {SIMULATION_NOTE}</p>
 
       {pending && isApprover && (
         <Card className="mt-4 flex flex-col gap-4">
-          {demo && <InlineNotice tone="warning" icon={<FlaskConical className="size-4" />}>Demo: you're acting as <strong>{r.approver_name}</strong>. Online, only they would see these buttons on their own phone.</InlineNotice>}
           <div>
             <p className="text-title-lg">Your decision</p>
             <p className="text-body text-on-surface-variant">Call {r.requester_name.split(" ")[0]} first if anything feels wrong.</p>
@@ -90,7 +87,7 @@ export default function CircuitDetail() {
         </Card>
       )}
 
-      {pending && isRequester && !demo && (
+      {pending && isRequester && (
         <Card className="mt-4">
           <p className="text-title">Waiting for {r.approver_name}</p>
           <p className="mt-1 text-body text-on-surface-variant">They've been alerted. Don't pay until they respond — real officials will never mind you checking.</p>

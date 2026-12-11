@@ -29,7 +29,7 @@ export default function AlertDetail() {
   if (!a) return <Page><PageHeader title="Alert" back="/alerts" /><EmptyState icon={<BellOff className="size-7" />} title="Alert not found" body="It may have been deleted." /></Page>;
 
   const link = a.related_id
-    ? a.kind === "circuit_breaker" ? { to: `/circuit/${a.related_id}`, label: "Open request" }
+    ? a.kind === "payment" ? { to: "/payments", label: "Open request" }
       : a.kind === "scam_warning" ? { to: `/history/${a.related_id}`, label: "View scan report" } : null
     : null;
 

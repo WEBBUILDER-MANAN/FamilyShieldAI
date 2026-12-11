@@ -203,9 +203,11 @@ export default function LinkCheck() {
             <Card className="flex flex-col gap-3">
               <p className="flex gap-3 text-body"><Users className="mt-0.5 size-5 shrink-0 text-primary" strokeWidth={1.75} />
                 <span><strong>Not sure about paying?</strong> Ask a family member to approve it first with Family Payment Verification. FamilyShield never makes the payment.</span></p>
-              <Button variant="tonal" full icon={<Users className="size-4" />} onClick={() => navigate("/circuit/new", { state: {
+              <Button variant="tonal" full icon={<Users className="size-4" />} onClick={() => navigate("/payments", { state: {
                 amount: (payFacts["Amount"] ?? "").replace(/[^0-9.]/g, ""),
                 payee: payFacts["Name shown"] ?? c.upiId ?? "",
+                recipient: c.upiId ?? "",
+                knownCompany: false,
                 reason: `Scanned payment QR to ${c.upiId ?? "unknown UPI ID"}`,
               } })}>{tr("link.askFamily")}</Button>
             </Card>
